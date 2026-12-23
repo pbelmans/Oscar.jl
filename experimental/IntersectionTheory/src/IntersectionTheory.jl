@@ -76,6 +76,7 @@ export line_bundle
 export localization
 export map
 export OO
+export orthogonal_bundle
 export point_class
 export polarization
 ### export r_polynomial
@@ -99,6 +100,7 @@ export set_polarization
 export set_tautological_bundles
 export set_structure_map
 export structure_map
+export symplectic_bundle
 export tangent_bundle
 export tautological_bundles
 export tn_bundle
@@ -119,6 +121,7 @@ export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
 export HomogeneousBundle
+export IsotropicBundle
 export SchubertChowRing
 export SchubertChowRingElem
 export AbstractVarietyMap
@@ -142,6 +145,7 @@ include("kontsevich.jl") # Kontsevich moduli spaces
 # include("Moduli.jl") # moduli of matrices, twisted cubics
 include("weyl_flags.jl")
 include("homogeneous.jl")
+include("isotropic.jl")
 
 end # module
 
@@ -207,6 +211,7 @@ export line_bundle
 export localization
 export map
 export OO
+export orthogonal_bundle
 export point_class
 export polarization
 ### export r_polynomial
@@ -230,6 +235,7 @@ export set_polarization
 export set_tautological_bundles
 export set_structure_map
 export structure_map
+export symplectic_bundle
 export tangent_bundle
 export tautological_bundles
 export tn_bundle
@@ -250,6 +256,7 @@ export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
 export HomogeneousBundle
+export IsotropicBundle
 export SchubertChowRing
 export SchubertChowRingElem
 export AbstractVarietyMap
