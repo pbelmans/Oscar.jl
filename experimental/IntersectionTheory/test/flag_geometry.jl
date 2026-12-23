@@ -68,7 +68,43 @@
   @test chern_number(E, 120) == 696729600
   @test integral(top_chern_class(tangent_bundle(E))) == euler_number(E)
   @test chern_number(E, ones(Int, 120)) == ZZ(2)^120*factorial(ZZ(120))
+  @test ambient_dim(projective_embedding(E)) == ZZ(2)^120-1
+  @test rank(normal_bundle(projective_embedding(E))) == ZZ(2)^120-121
   @test chern_number(E, 1, 119) == chern_number(E, 119, 1) > 0
+end
+
+@testset "Projective embeddings" begin
+  for (X, N) in [
+    (abstract_lagrangian_grassmannian(3), 13),
+    (abstract_spinor_variety(5), 15),
+    (abstract_flag_variety(:G, 2, 2), 13),
+    (abstract_flag_variety(:F, 4, 4), 25),
+    (abstract_freudenthal_variety(), 55),
+    (abstract_flag_variety(:E, 8, 8), 247),
+  ]
+    f = projective_embedding(X)
+    @test ambient_dim(f) == N
+    @test rank(normal_bundle(f)) == -dim(f) == N-dim(X)
+    @test euler_characteristic(OO(X, 1)) == N+1
+  end
+  X = abstract_flag_variety(:A, 3, 2)
+  h = polarization(X)
+  @test ambient_dim(projective_embedding(X, 2*h)) == 19
+  @test_throws ArgumentError projective_embedding(X, -h)
+  @test_throws ArgumentError projective_embedding(X, zero(chow_ring(X)))
+  f = projective_embedding(X)
+  P = codomain(f)
+  H = polarization(P)
+  @test pullback(f, H+H^2) == h+h^2
+  @test pushforward(f, 1+h) == 2*H+2*H^2
+  @test pushforward_morphism(f)(point_class(X)) == point_class(P)
+  @test pullback_morphism(f)(H) == h
+  @test pullback(f, OO(P, 2)) == OO(X, 2)
+  @test pullback(f, OO(P, 1)+OO(P, 2)) == OO(X, 1)+OO(X, 2)
+  @test pushforward(f, OO(X)) == OO(P)-OO(P, -2)
+  @test codomain(structure_map(X)) === P
+  @test pullback(f, tangent_bundle(P)) + tangent_bundle(f) == tangent_bundle(X)
+  @test total_chern_class(normal_bundle(f)) == 1+2*h
 end
 
 @testset "Schubert restrictions and Chern numbers" begin

@@ -75,6 +75,7 @@ export linear_subspaces_on_hypersurface
 export line_bundle
 export localization
 export map
+export normal_bundle
 export OO
 export orthogonal_bundle
 export point_class
@@ -84,6 +85,7 @@ export polynomial
 export pontryagin_class
 export product
 export projective_bundle
+export projective_embedding
 export pullback
 export pullback_morphism
 export pushforward
@@ -120,6 +122,7 @@ export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
+export FlagEmbedding
 export HomogeneousBundle
 export IsotropicBundle
 export SchubertChowRing
@@ -146,6 +149,7 @@ include("kontsevich.jl") # Kontsevich moduli spaces
 include("weyl_flags.jl")
 include("homogeneous.jl")
 include("isotropic.jl")
+include("flag_embeddings.jl")
 
 end # module
 
@@ -210,6 +214,7 @@ export linear_subspaces_on_hypersurface
 export line_bundle
 export localization
 export map
+export normal_bundle
 export OO
 export orthogonal_bundle
 export point_class
@@ -219,6 +224,7 @@ export polynomial
 export pontryagin_class
 export product
 export projective_bundle
+export projective_embedding
 export pullback
 export pullback_morphism
 export pushforward
@@ -255,6 +261,7 @@ export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
+export FlagEmbedding
 export HomogeneousBundle
 export IsotropicBundle
 export SchubertChowRing
