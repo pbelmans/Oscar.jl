@@ -62,6 +62,7 @@ export extend_inclusion
 export fixed_points
 export gromov_witten_invariant
 export graph
+export homogeneous_bundle
 export hom
 export identity_map
 export instanton_number
@@ -117,6 +118,7 @@ export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
+export HomogeneousBundle
 export SchubertChowRing
 export SchubertChowRingElem
 export AbstractVarietyMap
@@ -139,6 +141,7 @@ include("schubert.jl") # Schubert calculus
 include("kontsevich.jl") # Kontsevich moduli spaces
 # include("Moduli.jl") # moduli of matrices, twisted cubics
 include("weyl_flags.jl")
+include("homogeneous.jl")
 
 end # module
 
@@ -189,6 +192,7 @@ export euler_pairing
 export extend_inclusion
 export fixed_points
 export graph
+export homogeneous_bundle
 export gromov_witten_invariant
 export hom
 export identity_map
@@ -245,6 +249,7 @@ export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
 export WeylFlagVariety
+export HomogeneousBundle
 export SchubertChowRing
 export SchubertChowRingElem
 export AbstractVarietyMap

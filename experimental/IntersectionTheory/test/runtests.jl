@@ -777,3 +777,4 @@ let pushforward = IntersectionTheory.pushforward
 end
 
 include("weyl_flags.jl")
+include("flag_geometry.jl")
