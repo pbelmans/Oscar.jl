@@ -4096,10 +4096,6 @@ function abs_flag(dims::Vector{Int}; base::Ring=QQ, symbol::String="c")
     set_attribute!(Fl, :grassmannian => :absolute)
   end
   set_attribute!(Fl, :alg => true)
-  # if all(r->r==1, ranks)
-  #   set_attribute!(Fl, :weyl_group => WeylGroup("A$(n-1)"))
-  #   set_attribute!(Fl, :roots => -[c[i] - c[i+1] for i in 1:n-1])
-  # end
   return Fl
 end
 

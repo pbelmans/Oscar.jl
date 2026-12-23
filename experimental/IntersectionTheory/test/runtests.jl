@@ -775,3 +775,5 @@ let pushforward = IntersectionTheory.pushforward
     end
   end
 end
+
+include("weyl_flags.jl")

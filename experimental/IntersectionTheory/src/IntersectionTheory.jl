@@ -29,10 +29,13 @@ export flag_bundle
 export flag_bundle_basis
 export flag_bundle_normal_form
 export abstract_flag_variety
+export abstract_freudenthal_variety
 export abstract_grassmannian
 export abstract_hirzebruch_surface
+export abstract_lagrangian_grassmannian
 export abstract_point
 export abstract_projective_space
+export abstract_spinor_variety
 export abstract_variety
 export base
 export betti_numbers
@@ -113,6 +116,9 @@ export zero_locus_section
 export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
+export WeylFlagVariety
+export SchubertChowRing
+export SchubertChowRingElem
 export AbstractVarietyMap
 export AbstractBundle
 export TnBundle
@@ -132,7 +138,7 @@ include("blowup.jl") # blowup
 include("schubert.jl") # Schubert calculus
 include("kontsevich.jl") # Kontsevich moduli spaces
 # include("Moduli.jl") # moduli of matrices, twisted cubics
-# include("Weyl.jl")   # weyl groups
+include("weyl_flags.jl")
 
 end # module
 
@@ -151,10 +157,13 @@ export flag_bundle
 export flag_bundle_basis
 export flag_bundle_normal_form
 export abstract_flag_variety
+export abstract_freudenthal_variety
 export abstract_grassmannian
 export abstract_hirzebruch_surface
+export abstract_lagrangian_grassmannian
 export abstract_point
 export abstract_projective_space
+export abstract_spinor_variety
 export abstract_variety
 export base
 export betti_numbers
@@ -235,6 +244,9 @@ export zero_locus_section
 export MPolyDecRingOrQuo
 export MPolyDecRingOrQuoElem
 export AbstractVariety
+export WeylFlagVariety
+export SchubertChowRing
+export SchubertChowRingElem
 export AbstractVarietyMap
 export AbstractBundle
 export TnBundle
