@@ -115,6 +115,7 @@
       (abstract_flag_variety(:A, 3, [1, 2]), abstract_flag_variety(1, 2, 4)),
       (abstract_flag_variety(:A, 3), abstract_flag_variety(1, 2, 3, 4)),
       (abstract_flag_variety(:D, 4, 1), abstract_quadric(6)),
+      (abstract_flag_variety(:E, 6, 1), abstract_cayley_plane(; presentation=:polynomial)),
     )
       A = chow_ring(Y)
       dims = [hilbert_function(A, k) for k in 0:dim(Y)]
@@ -242,6 +243,9 @@
     @test integral(f^2*h^7) == integral(s^2*H^8) == 14
     @test integral(f*g*h^7) == integral(s*t*H^8) == 19
     @test integral(g^2*h^7) == integral(t^2*H^8) == 26
+    Z = abstract_cayley_plane(; presentation=:polynomial)
+    @test degree(Y) == degree(Z)
+    @test betti_numbers(Y) == betti_numbers(Z)
   end
 
   @testset "Bruhat order, duality and associativity" begin

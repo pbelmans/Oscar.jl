@@ -79,6 +79,7 @@ end
     (abstract_spinor_variety(5), 15),
     (abstract_flag_variety(:G, 2, 2), 13),
     (abstract_flag_variety(:F, 4, 4), 25),
+    (abstract_cayley_plane(), 26),
     (abstract_freudenthal_variety(), 55),
     (abstract_flag_variety(:E, 8, 8), 247),
   ]
@@ -107,10 +108,75 @@ end
   @test total_chern_class(normal_bundle(f)) == 1+2*h
 end
 
+@testset "Cayley plane and polynomial conversion" begin
+  # Iliev–Manivel, arXiv:math/0306329, Proposition 7.1.
+  X = abstract_cayley_plane()
+  h = polarization(X)
+  s, t = basis(X, 4)
+  a, b, c = basis(X, 8)
+  u, v = (2*s-t)*h^2, (t-s)*h^2
+  N = normal_bundle(structure_map(X))
+  expected = [
+    15*h, 102*h^2, 414*h^3, 1107*s+1113*t, (2025*s+2079*t)*h,
+    5292*u+8034*v, (4698*u+7218*v)*h, 2751*a+9786*b+7032*c,
+    (963*a+3438*b+2466*c)*h, (153*a+549*b+387*c)*h^2,
+  ]
+  @test total_chern_class(N) == 1+sum(expected)
+  @test chern_class(X, 2) == 69*h^2
+  @test integral(chern_class(X, 2)*h^14) == 5382
+  @test length(chern_numbers(X)) == 231
+  @test base(abstract_cayley_plane(; base=ZZ)) === ZZ
+  Y = abstract_cayley_plane(; presentation=:polynomial)
+  H, S, A, p = gens(Y)
+  @test integral(H^16) == 78
+  @test S^2*A == p
+  @test point_class(Y) == p
+  @test dim(codomain(structure_map(Y))) == 26
+  @test chern_number(Y, 4, 4, 8) == chern_number(X, 4, 4, 8)
+  @test_throws ArgumentError abstract_cayley_plane(; presentation=:other)
+  G = abstract_flag_variety(:A, 3, 2)
+  @test_throws ArgumentError abstract_variety(G, [polarization(G)])
+  Z = abstract_variety(G, [polarization(G), first(basis(G, 2))])
+  @test Z(point_class(G)) == point_class(Z)
+  @test Z(tangent_bundle(G)) == tangent_bundle(Z)
+  @test Z(polarization(G)^3) == polarization(Z)^3
+  @test_throws ArgumentError Z(h)
+  R, _ = polynomial_ring(QQ, :t)
+  K = fraction_field(R)
+  extended = abstract_cayley_plane(; base=K)
+  @test base(extended) === K
+  @test degree(extended) == 78
+  @test euler_number(extended) == 27
+end
+
+@testset "Cayley plane exceptional collection" begin
+  # Faenzi–Manivel, arXiv:1201.6327, main theorem, p. 2.
+  X = abstract_cayley_plane()
+  S = homogeneous_bundle(X, [0, 0, 0, 0, 0, 1])
+  S2 = homogeneous_bundle(X, [0, 0, 0, 0, 0, 2])
+  @test rank(S) == 10 && rank(S2) == 54
+  @test dual(S) == S*OO(X, -1)
+  @test dual(S2) == S2*OO(X, -2)
+  @test symmetric_power(S, 2) == S2 + OO(X, 1)
+  @test iszero(top_chern_class(S))
+  @test euler_characteristic(S) == 27
+  @test euler_characteristic(S2) == 351
+  A = [dual(S2), dual(S), OO(X)]
+  C = A[2:end]
+  E = [F*OO(X, i) for i in 0:11 for F in (i < 3 ? A : C)]
+  @test length(E) == euler_number(X)
+  @test all(euler_pairing(E[i], E[j]) == (i == j) for i in eachindex(E) for j in 1:i)
+
+  # The hyperplane section is F4/P4 (Belmans–Kuznetsov–Smirnov, arXiv:2005.01989).
+  Y = abstract_flag_variety(:F, 4, 4)
+  T = tangent_bundle(X) - OO(X, 1)
+  @test integral(polarization(X)*top_chern_class(T)) == euler_number(Y) == 24
+end
+
 @testset "Schubert restrictions and Chern numbers" begin
   IT = Oscar.IntersectionTheory
   for X in (abstract_flag_variety(:G, 2), abstract_flag_variety(:B, 3, [1, 3]),
-    abstract_flag_variety(:C, 3, 2))
+    abstract_flag_variety(:C, 3, 2), abstract_cayley_plane())
     # Compare both directions of the subword recurrence, including vanishing entries.
     indices, edges = IT._left_ascents(X, dim(X))
     @test length(indices) == euler_number(X)

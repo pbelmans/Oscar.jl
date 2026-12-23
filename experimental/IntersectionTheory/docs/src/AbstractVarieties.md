@@ -111,7 +111,7 @@ abstract_hirzebruch_surface(n::Int)
 ```
 
 ```@docs
-abstract_cayley_plane(; base::Ring = QQ)
+abstract_cayley_plane()
 ```
 
 ```@docs
