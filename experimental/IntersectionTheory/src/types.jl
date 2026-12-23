@@ -113,7 +113,7 @@ abstract type AbstractVarietyT <: Variety end
 
 The type of an abstract bundle.
 """
-mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
+@attributes mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
   parent::V
   rank::RingElement
   ch::MPolyDecRingOrQuoElem
