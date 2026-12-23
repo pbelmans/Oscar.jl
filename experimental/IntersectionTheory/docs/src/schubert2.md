@@ -3,7 +3,41 @@
 This page collects examples translated from the
 [Schubert2](https://macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/index.html)
 package for Macaulay2 into OSCAR's intersection theory module.
-Each section corresponds to one example page from the Schubert2 documentation.
+The first example compares the two implementations of isotropic flags.
+
+## [Isotropic flags in Schubert2](@id schubert2-isotropic)
+
+The Macaulay2 command [`flagBundle`](https://www.macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/_flag__Bundle.html)
+takes **ranks of successive subquotients**.
+For example, `flagBundle({1,2,1})` corresponds to `abstract_flag_variety(1,3,4)`.
+It can also take a bundle over a base.
+With `Isotropic => true` the ambient bundle must have even rank.
+The algorithm pairs the given factors with their duals and uses the remaining middle factor
+in the Chern class relation for a symplectic flag [GSS22](@cite).
+
+For $\mathrm{LG}(3,6)$, run the following in Macaulay2.
+
+```text
+needsPackage "Schubert2";
+X = flagBundle({3}, 6, Isotropic => true);
+A = intersectionRing X;
+integral((A_0)^6)  -- 16
+(A_0)^7           -- 0
+dim X             -- 9 in Macaulay2 1.26.06
+```
+
+The integral agrees with the type $C_3$ calculation in [Flags from root systems](@ref).
+The dimension returned by that version needs care.
+In `Schubert2.m2` version 0.7, lines 629 and 707 apply the ordinary flag dimension formula to the expanded rank sequence $(3,0,3)$,
+giving 9. Lines 735–738 leave the relative tangent bundle unset in the isotropic case.
+The Lagrangian condition imposes three independent alternating-form equations on $\mathrm{Gr}(3,6)$,
+giving dimension 6.
+
+The separate [`schubertRing`](https://www.macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/_schubert__Ring.html)
+command converts between Chern and partition-indexed Schubert coordinates for Grassmannians.
+The implementation checks for exactly two bundle ranks at line 1762.
+These Schubert2 commands do not implement a general Dynkin-diagram constructor.
+Use `abstract_flag_variety(R, marked)` for the Schubert ring of a split $G/P$, including exceptional groups.
 
 ## Lines on hypersurfaces
 

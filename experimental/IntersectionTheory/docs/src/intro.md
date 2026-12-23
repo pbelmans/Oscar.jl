@@ -69,7 +69,9 @@ $\mathrm{N}^\ast(X)_{\mathbb Q} = \mathrm{N}^\ast(X) \otimes_{\mathbb Z} {\mathb
 Notions such as integral or intersection pairing extend to this situation.
 
 !!! note
-    In this chapter, we abuse our notation in that the name *Chow ring* always refers to a ring of type $\mathrm{N}^\ast(X)_{\mathbb Q}$.
+    For `AbstractVariety`, the name *Chow ring* usually means the numerical ring $\mathrm{N}^\ast(X)_{\mathbb Q}$.
+    For [Flags from root systems](@ref), Schubert duality makes the intersection pairing perfect over the integers.
+    The ordinary and numerical Chow rings agree, and `base=ZZ` retains integral coefficients.
 
 The graded pieces $\mathrm{N}^c(X)_{\mathbb Q}$ are finite-dimensional $\mathbb Q$-vector spaces, their dimensions
 $\beta_c(X) = \dim\mathrm{N}^c(X)_{\mathbb Q}$ are called the *Betti numbers* of $X$. Note, however, that they do not

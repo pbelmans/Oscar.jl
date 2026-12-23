@@ -3931,6 +3931,7 @@ dimensions $d_1, \dots, d_{k}$ of an $n$-dimensional vector space.
 
 !!! note
     A flag variety as above can also be realized as a flag bundle of the trivial rank-$n$ bundle over a point.
+    For the Schubert basis in type A and other finite types, see [Flags from root systems](@ref).
 
 # Examples
 ```jldoctest

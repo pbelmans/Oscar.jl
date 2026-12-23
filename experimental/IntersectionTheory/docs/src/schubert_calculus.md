@@ -1,11 +1,8 @@
 # Schubert calculus
 
-The term *Schubert calculus* refers to the intersection theory of Grassmannians. This is to honor Hermann Schubert,
-a German 18th century mathematician who solved a variety of problems in enumerative geometry by reducing them
-to the combinatorics and intersection theory of certain cycles on Grassmannians. These cycles are nowadays called
-*Schubert cycles*, their cycle classes are called *Schubert classes*.
-
-We show how to define such classes in OSCAR.
+Schubert calculus studies intersections of Schubert cycles on flag varieties.
+This page uses partitions to describe cycles on ordinary Grassmannians.
+For the Weyl group description in all finite types, see [Flags from root systems](@ref).
 
 To recall the definition of Schubert cycles on a Grassmannian $\mathrm{Gr}(k,n)$, we think of $\mathrm{Gr}(k, n)$ as the
 Grassmannian $\mathrm{Gr}(k, W)$ of $k$-dimensional subspaces of an $n$-dimensional $\mathbb{Q}$-vector space $W$.

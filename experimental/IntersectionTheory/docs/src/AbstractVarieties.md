@@ -82,6 +82,8 @@ flag_bundle(F::AbstractBundle, dims::Int...; symbol::String = "c",
                      pushforward_algorithm::Symbol=:monic)
 ```
 
+For types B, C and D see [Relative isotropic flags](@ref).
+
 ### Further standard varieties
 
 ```@docs
