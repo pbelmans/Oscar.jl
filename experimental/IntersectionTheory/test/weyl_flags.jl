@@ -1,3 +1,19 @@
+# A first power has its own coordinates, also for classes which are not divisors.
+@testset "Powers of Schubert classes" begin
+  for K in (QQ, ZZ)
+    X = abstract_lagrangian_grassmannian(3; base=K)
+    A = chow_ring(X)
+    h = polarization(X)
+    s = only(basis(X, 2))
+    for x in (zero(A), one(A), h, s, 1 + h + s)
+      @test x^1 == x^ZZ(1) == x^Int32(1) == copy(x) == x
+      @test parent(x^1) === A
+      @test (x^1).terms !== x.terms
+    end
+    @test h^big(6) == h^ZZ(6) == 16*point_class(X)
+  end
+end
+
 @testset "Schubert Chow rings of split flags" begin
   @testset "Indexing, parent and coefficients" begin
     R = root_system(:A, 3)

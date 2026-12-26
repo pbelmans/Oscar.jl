@@ -319,6 +319,8 @@ end
 """Hash the sparse coordinates of `x` independently of insertion order."""
 Base.hash(x::SchubertChowRingElem, h::UInt) = hash(x.terms, h)
 
+Base.copy(x::SchubertChowRingElem) = SchubertChowRingElem(parent(x), copy(x.terms))
+
 """Copy Schubert coordinates and their mutable Weyl keys while retaining the original parent."""
 function Base.deepcopy_internal(x::SchubertChowRingElem, dict::IdDict)
   return SchubertChowRingElem(parent(x), Base.deepcopy_internal(x.terms, dict))
@@ -1049,15 +1051,16 @@ Compute a nonnegative integral power in the Chow ring.
 For divisors use Chevalley steps below the top and the Weyl dimension formula at the top.
 For general classes use binary powering. See [Algorithms and practical limits](@ref).
 """
-function ^(x::SchubertChowRingElem, n::Int)
+function ^(x::SchubertChowRingElem, n::Integer)
   @req n >= 0 "Expected a nonnegative exponent"
   iszero(n) && return one(parent(x))
+  isone(n) && return copy(x)
   if all(w -> length(w) == 1, keys(x.terms))
     n > length(parent(x).top) && return zero(parent(x))
     if n == length(parent(x).top)
       return _divisor_degree(x) * point_class(WeylFlagVariety(parent(x)))
     end
-    return foldl(*, Iterators.repeated(x, n))
+    return foldl(*, Iterators.repeated(x, Int(n)))
   end
   return Base.power_by_squaring(x, n)
 end
