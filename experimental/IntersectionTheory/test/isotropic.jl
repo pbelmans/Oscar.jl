@@ -27,6 +27,10 @@
   @test dim(flag_bundle(symplectic_bundle(Ezz), 2)) == dim(L)
   @test dim(flag_bundle(C, ZZ(2))) == dim(flag_bundle(C, ZZ.([2]))) == dim(L)
   @test dim(flag_bundle(C, Int32(1), ZZ(2))) == dim(L) + 1
+  for name in (:s, 's', "s")
+    Y = flag_bundle(C, 2; symbol=name)
+    @test first(symbols(base_ring(chow_ring(Y)))) == Symbol("s[1, 1]")
+  end
   p = structure_map(L)
   S = only(tautological_bundles(L))
   @test dim(p) == 3 && dim(L) == 5

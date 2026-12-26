@@ -261,13 +261,14 @@ function abstract_variety(X::WeylFlagVariety,
   @req base_ring(chow_ring(X)) === QQ "Use a rational Schubert model for conversion"
   @req iszero(characteristic(base)) && base isa AbstractAlgebra.Field "Expected a field of characteristic zero"
   @req !isempty(classes) && all(x -> parent(x) === chow_ring(X), classes) "Expected generators on X"
-  @req length(symbols)==length(classes) && allunique(symbols) "Expected one distinct symbol per generator"
+  names = Symbol.(symbols)
+  @req length(names) == length(classes) && allunique(names) "Expected one distinct symbol per generator"
   degrees = [degree(Int, x) for x in classes]
   @req all(>(0), degrees) "Expected positive-degree generators"
-  R, _ = graded_polynomial_ring(QQ, Symbol.(symbols); weights=degrees)
+  R, _ = graded_polynomial_ring(QQ, names; weights=degrees)
   I, coordinates = _flag_presentation(X, classes, R, degrees)
   if base !== QQ
-    S, v = graded_polynomial_ring(base, Symbol.(symbols); weights=degrees)
+    S, v = graded_polynomial_ring(base, names; weights=degrees)
     extend = hom(R, S, v)
     I = ideal(S, extend.(gens(I)))
     coordinates = extend ∘ coordinates

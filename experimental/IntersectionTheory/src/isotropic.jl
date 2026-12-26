@@ -172,7 +172,7 @@ function _fiber_integral(B, A, x, y, section)
 end
 
 @doc raw"""
-    flag_bundle(E::IsotropicBundle, dims; component=:plus, symbol="c")
+    flag_bundle(E::IsotropicBundle, dims; component=:plus, symbol=:c)
 
 Return the relative flag of isotropic subspaces of the indicated increasing
 dimensions, at most half the ambient rank. Pass the dimensions as a vector
@@ -204,7 +204,7 @@ function flag_bundle(
   E::IsotropicBundle,
   dims::AbstractVector{<:IntegerUnion};
   component::Symbol=:plus,
-  symbol::String="c",
+  symbol::VarName=:c,
 )
   r = Int(rank(E))
   n = div(r, 2)
@@ -214,7 +214,7 @@ function flag_bundle(
   @req component === :plus || (maximal && component === :minus) "Invalid orthogonal component"
   ds = collect(Int, dims)
   ranks = diff([0; ds])
-  B, classes, c, images, x, y = _isotropic_ring(E, ds, component, symbol)
+  B, classes, c, images, x, y = _isotropic_ring(E, ds, component, string(symbol))
   X = parent(E)
   d = last(ds)
   equations = div(d*(E.alternating ? d-1 : d+1), 2)

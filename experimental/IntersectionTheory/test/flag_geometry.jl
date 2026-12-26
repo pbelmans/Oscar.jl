@@ -157,6 +157,9 @@ end
   @test_throws ArgumentError abstract_cayley_plane(; presentation=:other)
   G = abstract_flag_variety(:A, 3, 2)
   @test_throws ArgumentError abstract_variety(G, [polarization(G)])
+  @test_throws ArgumentError abstract_variety(
+    G, [polarization(G), first(basis(G, 2))]; symbols=[:h, "h"]
+  )
   Z = abstract_variety(G, [polarization(G), first(basis(G, 2))])
   @test Z(point_class(G)) == point_class(Z)
   @test Z(tangent_bundle(G)) == tangent_bundle(Z)
