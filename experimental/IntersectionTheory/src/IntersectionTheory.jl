@@ -77,6 +77,7 @@ export OO
 export orthogonal_bundle
 export point_class
 export polarization
+export polarized_chern_number
 export polynomial
 export pontryagin_class
 export product
@@ -218,6 +219,7 @@ export OO
 export orthogonal_bundle
 export point_class
 export polarization
+export polarized_chern_number
 export polynomial
 export pontryagin_class
 export product

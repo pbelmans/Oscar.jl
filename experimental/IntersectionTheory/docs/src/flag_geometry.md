@@ -360,6 +360,7 @@ euler_pairing(::HomogeneousBundle, ::HomogeneousBundle)
 chi(::Oscar.IntegerUnion, ::WeylFlagVariety)
 chern_number(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 chern_numbers(::WeylFlagVariety)
+polarized_chern_number
 ```
 
 ### Projective embeddings and change of presentation

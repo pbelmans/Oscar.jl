@@ -569,6 +569,10 @@ function canonical_class(X::WeylFlagVariety)
   return _divisor_class(X, -WeightLatticeElem(total))
 end
 
+function _divisor_factor(x::SchubertChowRingElem, b)
+  return sum(c * b[Int(w[1])] for (w, c) in x.terms; init=QQ(0)) / height(b)
+end
+
 # For an ample weight, multiply the leading coefficient of the Weyl dimension
 # polynomial by d! to get the degree. The Levi factors are constant. Both sides
 # are polynomial in the marked coordinates, so the formula holds for all divisors.
@@ -577,7 +581,7 @@ function _divisor_degree(x::SchubertChowRingElem)
   d = QQ(factorial(ZZ(length(A.top))))
   for a in A.outside
     b = positive_coroot(A.roots, a)
-    d *= sum(c * b[Int(w[1])] for (w, c) in x.terms; init=QQ(0)) / height(b)
+    d *= _divisor_factor(x, b)
   end
   return base_ring(A)(d)
 end

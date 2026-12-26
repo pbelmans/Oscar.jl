@@ -424,7 +424,7 @@ end
 # Up to sign, the tangent weights at each fixed point evaluate to heights
 # of distinct positive roots. Their product therefore divides the product
 # of all positive root heights. Accumulate over that common denominator.
-function _localized_chern_numbers(X::WeylFlagVariety, parts)
+function _localized_chern_numbers(X::WeylFlagVariety, parts, power::Int=0)
   A = chow_ring(X)
   R = root_system(X)
   C = Int.(Matrix(cartan_matrix(R)))
@@ -432,13 +432,21 @@ function _localized_chern_numbers(X::WeylFlagVariety, parts)
   D = prod(b -> ZZ(height(b)), positive_roots(R))
   _, t = polynomial_ring(ZZ, :t)
   totals = [ZZ(0) for _ in parts]
+  weight = _polarization_weight(X)
+  h = RootSpaceElem(weight)
   # The stabilizer of the polarization is W_P. OSCAR reuses the iterator's
   # Weyl element, so consume it immediately without keeping a reference.
-  for (_, w) in Oscar.WeylIteratorNoCopy(_polarization_weight(X))
+  for (_, w) in Oscar.WeylIteratorNoCopy(weight)
     q, _ = _fixed_point(C, w)
     s = prod(1 + a * t for a in roots * q)
     c = [coeff(s, i) for i in 1:dim(X)]
     scale = divexact(D, last(c))
+    if power > 0
+      # Shift the linearization by its value at the identity. Differences
+      # of conjugate weights lie in the root lattice, so this is integral.
+      value = sum(h[i] * (q[i] + 1) for i in eachindex(q))
+      scale *= ZZ(value)^power
+    end
     for (j, lambda) in enumerate(parts)
       totals[j] = addmul!(totals[j], scale, prod(c[i] for i in lambda))
     end
@@ -493,6 +501,76 @@ function chern_numbers(X::WeylFlagVariety)
   iszero(dim(X)) && return [partition(Int[]) => one(base(X))]
   parts = collect(partitions(dim(X)))
   return Pair.(parts, _localized_chern_numbers(X, parts))
+end
+
+@doc raw"""
+    polarized_chern_number(X, lambda)
+    polarized_chern_number(X, parts::IntegerUnion...)
+
+Return $\int_X c_{\lambda_1}(T_X)\cdots c_{\lambda_r}(T_X)H^{d-|\lambda|}$,
+where $d=\dim X$ and $H$ is the polarization of `X`.
+Here $\lambda$ is a partition of an integer between $0$ and $d$.
+For the empty partition we obtain the degree of `X`.
+For a partition of $d$ we obtain the corresponding Chern number.
+
+# Examples
+```jldoctest
+julia> X = abstract_projective_space(4);
+
+julia> polarized_chern_number(X, 2), polarized_chern_number(X, 1, 1)
+(10, 25)
+```
+"""
+function polarized_chern_number(
+  X::Union{AbstractVariety,WeylFlagVariety}, lambda::AbstractVector{<:IntegerUnion}
+)
+  k = sum(ZZ, lambda; init=ZZ(0))
+  @req all(>(0), lambda) && k <= dim(X) "Expected positive parts with sum at most dim(X)"
+  isempty(lambda) && return degree(X)
+  k == dim(X) && return chern_number(X, lambda)
+  return _polarized_chern_number(X, collect(Int, lambda), dim(X) - Int(k))
+end
+
+polarized_chern_number(X::Union{AbstractVariety,WeylFlagVariety}, parts::IntegerUnion...) =
+  polarized_chern_number(X, IntegerUnion[parts...])
+
+function _polarized_chern_number(X::AbstractVariety, lambda, power)
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) || return base(X)(_polarized_chern_number(flag, lambda, power))
+  return integral(prod(i -> chern_class(X, i), lambda) * polarization(X)^power)
+end
+
+function _polarized_chern_number(X::WeylFlagVariety, lambda, power)
+  second_chern = length(lambda) == 1 && only(lambda) == 2
+  if all(isone, lambda) || second_chern
+    return _polarized_divisor_number(X, power, second_chern)
+  end
+  return only(_localized_chern_numbers(X, (lambda,), power))
+end
+
+# The coefficient of t^k in (H + t*c1)^d gives the number with k copies
+# of c1 after division by binomial(d, k). For c2, Riemann-Roch gives the
+# sum of the numbers for c1^2 and c2 from the Weyl dimension polynomial.
+function _polarized_divisor_number(X, power, second_chern)
+  d = dim(X)
+  A = chow_ring(X)
+  H = polarization(X)
+  C = -canonical_class(X)
+  R, t = polynomial_ring(QQ, :t)
+  volume = one(R)
+  hilbert = one(R)
+  for i in A.outside
+    b = positive_coroot(A.roots, i)
+    h = _divisor_factor(H, b)
+    volume *= h + _divisor_factor(C, b) * t
+    second_chern && (hilbert *= 1 + h * t)
+  end
+  k = d - power
+  value = factorial(ZZ(k)) * coeff(volume, k)
+  if second_chern
+    value = 12 * coeff(hilbert, power) - value
+  end
+  return base(X)(factorial(ZZ(power)) * value)
 end
 
 # The Weyl dimension polynomial gives the Euler characteristic of a line

@@ -308,6 +308,34 @@ end
   @test chi(1, X) == -4
 end
 
+# Compare Weyl dimension and localization formulas with products in the Chow ring.
+@testset "Polarized Chern numbers" begin
+  for X in (
+    abstract_projective_space(4),
+    abstract_flag_variety(:A, 3, [1, 3]; presentation=:polynomial),
+    abstract_lagrangian_grassmannian(3; base=ZZ),
+    abstract_flag_variety(:G, 2, 2; presentation=:polynomial),
+  )
+    d = dim(X)
+    H = polarization(X)
+    c = total_chern_class(X)
+    @test polarized_chern_number(X) == degree(X)
+    for k in 1:d, lambda in partitions(k)
+      n = integral(prod(i -> c[i], lambda) * H^(d - k))
+      @test polarized_chern_number(X, lambda) == n
+    end
+    @test polarized_chern_number(X, ZZ(2)) == integral(c[2] * H^(d - 2))
+    @test polarized_chern_number(X, 1, 2) == polarized_chern_number(X, [2, 1])
+    @test_throws ArgumentError polarized_chern_number(X, 0)
+    @test_throws ArgumentError polarized_chern_number(X, -1, 2)
+    @test_throws ArgumentError polarized_chern_number(X, ZZ(2)^80)
+  end
+  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4]; presentation=:polynomial)
+  # Computed independently as the product of c_2 and H^55 in both presentations.
+  @test polarized_chern_number(X, 2) ==
+    ZZ("3267040217539126047115570489851152858835218021371320100454400000000")
+end
+
 # Compare polynomial flags with the Weyl model, including both ends of type D.
 @testset "Classical flags in polynomial coordinates" begin
   for (family, n, marked) in (
