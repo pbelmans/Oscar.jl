@@ -543,7 +543,8 @@ end
   @test schubert_classes(X, Int32(2)) == [schubert_class(X, 2), schubert_class(X, 1, 1)]
   @test_throws ArgumentError schubert_class(X, weyl_group(X)([1]))
   @test_throws ArgumentError schubert_class(X, weyl_group(root_system(:A, 3))([2]))
-  @test_throws ArgumentError schubert_classes(abstract_projective_space(2))
+  @test length.(schubert_classes(abstract_projective_space(2))) == [1, 1, 1]
+  @test_throws ArgumentError schubert_classes(abstract_point())
 end
 
 # Changing coordinates preserves products, divisor conventions and Chern classes.
