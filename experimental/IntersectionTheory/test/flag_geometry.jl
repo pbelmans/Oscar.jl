@@ -457,6 +457,15 @@ end
   @test length.(basis(Y)) == betti_numbers(X)
 end
 
+# Multiplying the relative Chern classes recovers the tangent Chern classes.
+@testset "Total Chern class along a Borel tower" begin
+  X = abstract_flag_variety(:E, 6, [4, 6])
+  Y = abstract_variety(X)
+  c = total_chern_class(Y)
+  @test c[3] == Y(chern_class(X, 3))
+  @test integral(c) == euler_number(X)
+end
+
 # Changing coordinates preserves products, divisor conventions and Chern classes.
 @testset "Schubert coordinates on polynomial flags" begin
   for (family, n, nodes) in (

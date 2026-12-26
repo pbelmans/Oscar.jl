@@ -410,7 +410,11 @@ function _borel_flag(X, n, marked, order)
   set_point_class(Y, B(pt))
   function tangent(k)
     if isnothing(k)
-      return prod(B(sum(_borel_tangent((s,), x, dim(s.X)))) for s in steps)
+      factors = (B(sum(_borel_tangent((s,), x, dim(s.X)))) for s in steps)
+      # A relative Chern class can have many terms which disappear modulo
+      # the relations of the base. Reduce before multiplying the factors.
+      isone(length(steps)) && return only(factors)
+      return prod(simplify, factors)
     end
     iszero(k) && return one(B)
     k == dim(X) && return B(QQ(euler_number(X)) * pt)
