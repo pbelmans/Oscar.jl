@@ -1,43 +1,22 @@
 # Examples from Schubert2
 
-This page collects examples translated from the
-[Schubert2](https://macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/index.html)
-package for Macaulay2 into OSCAR's intersection theory module.
-The first example compares the two implementations of isotropic flags.
+We illustrate how to do some of the computations from the Macaulay2 package Schubert2 [GSS22](@cite) in OSCAR.
 
 ## [Isotropic flags in Schubert2](@id schubert2-isotropic)
 
-The Macaulay2 command [`flagBundle`](https://www.macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/_flag__Bundle.html)
-takes **ranks of successive subquotients**.
-For example, `flagBundle({1,2,1})` corresponds to `abstract_flag_variety(1,3,4)`.
-It can also take a bundle over a base.
-With `Isotropic => true` the ambient bundle must have even rank.
-The algorithm pairs the given factors with their duals and uses the remaining middle factor
-in the Chern class relation for a symplectic flag [GSS22](@cite).
+The argument of `flagBundle` in Schubert2 is the list of ranks of the successive quotients.
+For instance, `flagBundle({1,2,1})` corresponds to `abstract_flag_variety(1, 3, 4)` in OSCAR.
 
-For $\mathrm{LG}(3,6)$, run the following in Macaulay2.
+As an example of the option `Isotropic => true` we compute the degree of the Lagrangian Grassmannian $\mathrm{LG}(3,6)$.
 
 ```text
 needsPackage "Schubert2";
 X = flagBundle({3}, 6, Isotropic => true);
 A = intersectionRing X;
-integral((A_0)^6)  -- 16
-(A_0)^7           -- 0
-dim X             -- 9 in Macaulay2 1.26.06
+integral((A_0)^6)
 ```
 
-The integral agrees with the type $C_3$ calculation in [Flags from root systems](@ref).
-The dimension returned by that version needs care.
-In `Schubert2.m2` version 0.7, lines 629 and 707 apply the ordinary flag dimension formula to the expanded rank sequence $(3,0,3)$,
-giving 9. Lines 735–738 leave the relative tangent bundle unset in the isotropic case.
-The Lagrangian condition imposes three independent alternating-form equations on $\mathrm{Gr}(3,6)$,
-giving dimension 6.
-
-The separate [`schubertRing`](https://www.macaulay2.com/doc/Macaulay2/share/doc/Macaulay2/Schubert2/html/_schubert__Ring.html)
-command converts between Chern and partition-indexed Schubert coordinates for Grassmannians.
-The implementation checks for exactly two bundle ranks at line 1762.
-These Schubert2 commands do not implement a general Dynkin-diagram constructor.
-Use `abstract_flag_variety(R, marked)` for the Schubert ring of a split $G/P$, including exceptional groups.
+We obtain $16$, as in [Lagrangian subspaces and a factor of two](@ref lagrangian-giambelli).
 
 ## Lines on hypersurfaces
 
