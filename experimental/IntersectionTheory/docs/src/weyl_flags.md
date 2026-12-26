@@ -234,7 +234,9 @@ abstract_lagrangian_grassmannian
 abstract_spinor_variety
 abstract_freudenthal_variety
 root_system(::WeylFlagVariety)
+root_system(::AbstractVariety)
 weyl_group(::WeylFlagVariety)
+weyl_group(::AbstractVariety)
 chow_ring(::WeylFlagVariety)
 base(::WeylFlagVariety)
 dim(::WeylFlagVariety)
@@ -244,6 +246,7 @@ dim(::WeylFlagVariety)
 
 ```@docs
 schubert_class(::WeylFlagVariety, ::WeylGroupElem)
+schubert_class(::AbstractVariety, ::WeylGroupElem)
 schubert_class(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 coeff(::SchubertChowRingElem, ::WeylGroupElem)
 is_homogeneous(::SchubertChowRingElem)

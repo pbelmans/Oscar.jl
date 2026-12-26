@@ -192,6 +192,42 @@ function schubert_model(Y::AbstractVariety)
   return X
 end
 
+@doc raw"""
+    root_system(X::AbstractVariety)
+
+Return the root system used to construct the flag variety `X`.
+"""
+Oscar.root_system(X::AbstractVariety) = root_system(schubert_model(X))
+
+@doc raw"""
+    weyl_group(X::AbstractVariety)
+
+Return the Weyl group of `root_system(X)`.
+"""
+Oscar.weyl_group(X::AbstractVariety) = weyl_group(schubert_model(X))
+
+@doc raw"""
+    schubert_class(X::AbstractVariety, w::WeylGroupElem)
+
+Return the Schubert class $\sigma_w$ in `chow_ring(X)`.
+Here `X` is a flag variety given by a marked Dynkin diagram and
+`w` is the shortest representative of its coset in $W/W_P$.
+
+# Examples
+On $\mathrm{LG}(3,6)$ the square of the hyperplane class is twice
+the Schubert class of codimension $2$.
+
+```jldoctest
+julia> X = abstract_lagrangian_grassmannian(3; presentation=:polynomial);
+
+julia> w = weyl_group(X)([2, 3]);
+
+julia> polarization(X)^2 == 2*schubert_class(X, w)
+true
+```
+"""
+schubert_class(X::AbstractVariety, w::WeylGroupElem) = X(schubert_class(schubert_model(X), w))
+
 # The successive quotients have weights epsilon_i in consecutive blocks.
 # HomogeneousBundle records the weights of the dual fibre. In type D the
 # other maximal component interchanges the two end vertices.

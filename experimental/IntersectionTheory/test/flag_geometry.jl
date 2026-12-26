@@ -466,6 +466,32 @@ end
   @test integral(c) == euler_number(X)
 end
 
+# Schubert classes on polynomial flags use the original Weyl group and Chow ring.
+@testset "Schubert classes on polynomial flags" begin
+  for X in (
+    abstract_lagrangian_grassmannian(3; presentation=:polynomial),
+    abstract_cayley_plane(; presentation=:polynomial),
+  )
+    S = schubert_model(X)
+    @test root_system(X) === root_system(S)
+    @test weyl_group(X) === weyl_group(S)
+    classes = schubert_classes(X)
+    @test length.(classes) == betti_numbers(X)
+    @test only(first(classes)) == one(chow_ring(X))
+    @test only(last(classes)) == point_class(X)
+    for k in 0:dim(X)
+      @test classes[k + 1] == schubert_classes(X, ZZ(k)) == X.(basis(S, k))
+    end
+    @test_throws ArgumentError schubert_classes(X, -1)
+  end
+  X = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  @test schubert_class(X, weyl_group(X)([2])) == schubert_class(X, [1])
+  @test schubert_classes(X, Int32(2)) == [schubert_class(X, 2), schubert_class(X, 1, 1)]
+  @test_throws ArgumentError schubert_class(X, weyl_group(X)([1]))
+  @test_throws ArgumentError schubert_class(X, weyl_group(root_system(:A, 3))([2]))
+  @test_throws ArgumentError schubert_classes(abstract_projective_space(2))
+end
+
 # Changing coordinates preserves products, divisor conventions and Chern classes.
 @testset "Schubert coordinates on polynomial flags" begin
   for (family, n, nodes) in (

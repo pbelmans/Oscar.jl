@@ -89,12 +89,13 @@ end
 
 @doc raw"""
     schubert_classes(G::AbstractVariety)
+    schubert_classes(G::AbstractVariety, m::IntegerUnion)
 
-Return all Schubert classes on a (relative) Grassmannian `G`.
-
-    schubert_classes(G::AbstractVariety, m::Int)
-
-Return all Schubert classes in codimension `m` on a (relative) Grassmannian `G`.
+Return the Schubert classes on a (relative) Grassmannian or a flag variety
+given by a marked Dynkin diagram, grouped by codimension.
+If `m` is given, return only the classes of codimension $m$.
+On a Grassmannian we use partitions. Otherwise we use the order of the
+Schubert classes on `schubert_model(G)`.
 
 # Examples
 
@@ -127,14 +128,19 @@ julia> schubert_classes(G, 2)
 
 """
 function schubert_classes(G::AbstractVariety)
-  @req has_attribute(G, :grassmannian) "the given abstract variety is not a Grassmannian"
+  if !has_attribute(G, :grassmannian)
+    return [G.(classes) for classes in schubert_classes(schubert_model(G))]
+  end
   S, Q = tautological_bundles(G)
   return [schubert_classes(G, i) for i in 0:(rank(S) * rank(Q))]
 end
 
-function schubert_classes(G::AbstractVariety, m::Int)
-  @req has_attribute(G, :grassmannian) "the given abstract variety is not a Grassmannian"
+function schubert_classes(G::AbstractVariety, m::IntegerUnion)
+  if !has_attribute(G, :grassmannian)
+    return G.(schubert_classes(schubert_model(G), m))
+  end
   S, Q = tautological_bundles(G)
+  m = Int(m)
   res = elem_type(chow_ring(G))[]
   for i in 0:rank(S)
     append!(res, [schubert_class(G, l) for l in partitions(m, i, 1, rank(Q))])
