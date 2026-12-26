@@ -125,7 +125,7 @@ In particular, for a spinor variety we use the half-spin embedding.
 
 # Examples
 ```jldoctest
-julia> X = abstract_lagrangian_grassmannian(3; presentation=:polynomial);
+julia> X = abstract_lagrangian_grassmannian(3);
 
 julia> S = only(tautological_bundles(X));
 
@@ -202,7 +202,7 @@ In the latter case we forget the equivariant structure.
 
 # Examples
 ```jldoctest
-julia> Y = abstract_flag_variety(:A, 3, 2; presentation=:polynomial);
+julia> Y = abstract_flag_variety(:A, 3, 2);
 
 julia> X = schubert_model(Y);
 
@@ -247,7 +247,7 @@ On $\mathrm{LG}(3,6)$ the square of the hyperplane class is twice
 the Schubert class of codimension $2$.
 
 ```jldoctest
-julia> X = abstract_lagrangian_grassmannian(3; presentation=:polynomial);
+julia> X = abstract_lagrangian_grassmannian(3);
 
 julia> w = weyl_group(X)([2, 3]);
 

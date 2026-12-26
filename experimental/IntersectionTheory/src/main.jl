@@ -3746,31 +3746,30 @@ function abstract_quadric(n::Int; base::Ring=QQ)
 end
 
 @doc raw"""
-    abstract_cayley_plane(; base=QQ, presentation=:schubert)
+    abstract_cayley_plane(; base=QQ, presentation=:polynomial)
 
 Return the Cayley plane $E_6/P_1$ with its minimal embedding in $\mathbb P^{26}$.
 
-For `base=QQ` and `base=ZZ` the default is to work in the Schubert basis.
-With `presentation=:polynomial` we obtain an `AbstractVariety`
-with generators $H,\sigma'_4,\sigma_8,p$ as in [IM05](@cite), Section 5.
-This presentation is available over fields of characteristic zero
-and is the default for extensions of `QQ`.
+By default we obtain an `AbstractVariety` with generators $H,\sigma'_4,\sigma_8,p$
+as in [IM05](@cite), Section 5, over a field of characteristic zero.
+Use `presentation=:schubert` to work in the Schubert basis.
+This is the only presentation available over `ZZ`.
 
 # Examples
 ```jldoctest
 julia> X = abstract_cayley_plane();
 
-julia> dim(X), degree(X), euler_number(X), ambient_dim(structure_map(X))
+julia> dim(X), degree(X), euler_number(X), dim(codomain(structure_map(X)))
 (16, 78, 27, 26)
 ```
 """
 function abstract_cayley_plane(;
   base::Ring=QQ,
-  presentation::Symbol=(base === QQ || base === ZZ) ? :schubert : :polynomial,
+  presentation::Symbol=base === ZZ ? :schubert : :polynomial,
 )
-  presentation === :schubert && return abstract_flag_variety(:E, 6, 1; base)
+  presentation === :schubert && return abstract_flag_variety(:E, 6, 1; base, presentation)
   @req presentation === :polynomial && base !== ZZ "Use :schubert or a rational :polynomial presentation"
-  X = abstract_flag_variety(:E, 6, 1)
+  X = abstract_flag_variety(:E, 6, 1; presentation=:schubert)
   @req base isa AbstractAlgebra.Field && iszero(characteristic(base)) "Expected a field of characteristic zero"
   return _exceptional_flag(X, :E, 6, [1]; base, cayley=true)
 end

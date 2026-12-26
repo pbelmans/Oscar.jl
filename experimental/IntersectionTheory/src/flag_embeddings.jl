@@ -79,7 +79,7 @@ If `base(X) == ZZ`, use integral classes on the target for pullback.
 
 # Examples
 ```jldoctest
-julia> X = abstract_spinor_variety(5);
+julia> X = abstract_spinor_variety(5; presentation=:schubert);
 
 julia> ambient_dim(projective_embedding(X)), ambient_dim(projective_embedding(X, 2*polarization(X)))
 (15, 125)
@@ -109,7 +109,7 @@ For an integral Chow ring on the source, the coefficients of `y` must be integra
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 1); H = polarization(X);
+julia> X = abstract_flag_variety(:A, 1; presentation=:schubert); H = polarization(X);
 
 julia> f = projective_embedding(X, 2*H); h = polarization(codomain(f));
 
@@ -318,7 +318,7 @@ The computation uses a basis in every codimension.
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 3, 2);
+julia> X = abstract_flag_variety(:A, 3, 2; presentation=:schubert);
 
 julia> Y = abstract_variety(X, [polarization(X), first(basis(X, 2))]; symbols=[:h, :s]);
 

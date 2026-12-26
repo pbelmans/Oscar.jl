@@ -6,7 +6,7 @@ To specify $X$ it suffices to give the Dynkin diagram of $G$ and to mark the v
 
 As a first example we consider the Cayley plane $E_6/P_1$.
 It has two Schubert classes of codimension $4$.
-We compute their product.
+We compute their fourth powers.
 
 ```jldoctest
 julia> X = abstract_flag_variety(:E, 6, 1);
@@ -16,13 +16,19 @@ julia> dim(X), degree(X), euler_number(X)
 
 julia> s, t = schubert_classes(X, 4);
 
-julia> s*t
-2*sigma[3,4,2,6,5,4,3,1] + sigma[5,4,2,6,5,4,3,1]
+julia> integral(s^4), integral(t^4)
+(3, 9)
 ```
+
+By default we obtain an `AbstractVariety` with rational coefficients.
+The function `schubert_classes(X, k)` gives the Schubert classes of codimension $k$
+in the Chow ring of $X$, whereas `basis(X, k)` gives a monomial basis.
+To work in the Schubert basis itself we can use `schubert_model(X)`
+or specify `presentation=:schubert` when constructing the flag variety.
 
 The classes of the Schubert varieties form a basis of $\mathrm{CH}^\ast(X)$ over $\mathbb Z$.
 In particular, we can work with integral coefficients by specifying `base=ZZ`.
-By default we work with rational coefficients.
+In this case we use the Schubert basis.
 Over the complex numbers the cycle class map identifies $\mathrm{CH}^k(X)$ with $\mathrm H^{2k}(X,\mathbb Z)$,
 see [Ful98](@cite), Example 19.1.11.
 
@@ -46,7 +52,7 @@ and we can use elements of `weyl_group(R)` to specify Schubert classes.
 ```jldoctest
 julia> R = root_system(:C, 3); w = weyl_group(R)([2, 3]);
 
-julia> X = abstract_flag_variety(R, 3; base=ZZ);
+julia> X = abstract_flag_variety(R, 3);
 
 julia> polarization(X)^2 == 2*schubert_class(X, w)
 true
@@ -75,7 +81,7 @@ We list some examples in the standard numbering, see [CMP08](@cite), [CP11](@cit
 For the following flag varieties there are also separate constructors.
 In the first two cases $n$ denotes the dimension of a maximal isotropic subspace.
 
-| Constructor | Equivalent call | Polarization |
+| Constructor | Marked diagram | Polarization |
 |:--|:--|:--|
 | `abstract_lagrangian_grassmannian(n)` | `abstract_flag_variety(:C, n, n)` | Plücker |
 | `abstract_spinor_variety(n)` | `abstract_flag_variety(:D, n, n)` | Half-spin |
@@ -115,7 +121,7 @@ Hence the degree in the Segre embedding is $\binom{5}{2}+\binom{5}{3}=20$.
 ```jldoctest
 julia> F = abstract_flag_variety(1, 3, 4);
 
-julia> X = abstract_flag_variety(root_system(:A, 3), [1, 3]);
+julia> X = abstract_flag_variety(root_system(:A, 3), [1, 3]; presentation=:schubert);
 
 julia> dim(F) == dim(X) == 5 && degree(F) == degree(X) == 20
 true
@@ -134,15 +140,12 @@ julia> betti_numbers(F) == dims == betti_numbers(X) == length.(basis(X))
 true
 ```
 
-In the first case we obtain an `AbstractVariety`.
-The Chow ring is presented in terms of the Chern classes of the successive tautological quotients,
+In the first case the Chow ring is presented in terms of the Chern classes of the successive tautological quotients,
 see [GSS22](@cite).
-In the second case we obtain a `WeylFlagVariety` and the Chow ring is given in the Schubert basis.
+We obtain the same presentation with `abstract_flag_variety(:A, 3, [1, 3])`.
+In the second case we have asked for the Schubert basis.
 In the last computation we compare the dimensions of the graded pieces in the two presentations.
-
-We can also pass `presentation=:polynomial` to the constructor with the marked Dynkin diagram.
-For instance, `abstract_flag_variety(:A, 3, [1, 3]; presentation=:polynomial)` gives the first presentation.
-If we have already constructed `X`, we can use `abstract_variety(X)`.
+We can pass from the second presentation to the first using `abstract_variety(X)`.
 
 In types $B$, $C$ and $D$ we use the construction of [relative isotropic flags](@ref "Relative isotropic flags") over a point.
 Here we use the polarization specified by the marked vertices.
@@ -165,13 +168,15 @@ where $w_0$ and $w_{0,P}$ are the longest elements of $W$ and $W_P$, respect
 
 For example, consider the two families of planes on the Klein quadric $\mathrm{Gr}(2,4)$.
 The classes of these planes are $\sigma_{s_1s_2}$ and $\sigma_{s_3s_2}$.
-In OSCAR we denote the former by `sigma[1,2]`.
+In Schubert coordinates we denote the former by `sigma[1,2]`.
 Here the list `[1, 2]` specifies a reduced word.
-For the constructor `abstract_grassmannian` the argument of `schubert_class` is a partition,
+In polynomial coordinates on a Grassmannian a list specifies a partition,
 see [Schubert calculus](@ref).
+On a flag variety given by a marked Dynkin diagram we can use a Weyl group element
+in either presentation.
 
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:A, 3), [2]);
+julia> X = abstract_flag_variety(root_system(:A, 3), [2]; presentation=:schubert);
 
 julia> W = weyl_group(X);
 
@@ -200,7 +205,7 @@ The corresponding dual classes are returned in the same order by `dual_basis(X, 
 
 ## Algorithms and practical limits
 
-For multiplication by a divisor we use Chevalley's formula [Mih07](@cite).
+In Schubert coordinates we use Chevalley's formula [Mih07](@cite) for multiplication by a divisor.
 The multiplicities are obtained by pairing the weight of the divisor with the corresponding **coroots**.
 For an example where the distinction between roots and coroots matters,
 see [Lagrangian subspaces and a factor of two](@ref lagrangian-giambelli).

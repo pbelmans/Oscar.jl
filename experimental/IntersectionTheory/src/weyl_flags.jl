@@ -43,7 +43,7 @@ end
     WeylFlagVariety{T} <: Variety
 
 A flag variety $G/P$ specified by a root system and a set of marked vertices of its Dynkin diagram.
-Use `abstract_flag_variety` to construct such a variety.
+Use `schubert_model(X)` or specify `presentation=:schubert` in `abstract_flag_variety`.
 """
 struct WeylFlagVariety{T} <: Variety
   ring::SchubertChowRing{T}
@@ -54,17 +54,17 @@ end
 WeylFlagVariety(A::SchubertChowRing) = WeylFlagVariety(A, Ref{AbstractVariety}())
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ, presentation=:schubert)
+    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ, presentation=:polynomial)
 
 Return the flag variety $G/P$ associated to the finite root system `R`.
 The entries of `marked` index the simple roots outside the root system of the Levi subgroup of $P$.
 By default all vertices are marked, giving the complete flag variety.
 For the empty list `Int[]` we obtain a point.
 
-By default we use the Schubert basis with rational coefficients.
-Use `base=ZZ` to work with integral coefficients.
-With `presentation=:polynomial` we construct an `AbstractVariety` over `QQ`,
-as in `abstract_variety(X)`.
+By default we obtain an `AbstractVariety` with rational coefficients.
+Use `schubert_model(X)` to work in the Schubert basis, or specify
+`presentation=:schubert` to construct this presentation directly.
+With `base=ZZ` we always use the Schubert basis.
 For the numbering of the vertices see [Flags from root systems](@ref).
 
 # Examples
@@ -77,7 +77,7 @@ julia> dim(X), degree(X), euler_number(X)
 """
 function abstract_flag_variety(
   R::RootSystem, marked::AbstractVector{<:IntegerUnion}=1:rank(R);
-  base::Ring=QQ, presentation::Symbol=:schubert,
+  base::Ring=QQ, presentation::Symbol=base === ZZ ? :schubert : :polynomial,
 )
   W = weyl_group(R)
   @req is_finite(W) "The root system must have finite type"
@@ -101,7 +101,7 @@ function abstract_flag_variety(
 end
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ, presentation=:schubert)
+    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ, presentation=:polynomial)
 
 Return the flag variety associated to the maximal parabolic subgroup $P_i$.
 """
@@ -110,7 +110,7 @@ abstract_flag_variety(R::RootSystem, i::IntegerUnion; kwargs...) =
 
 @doc raw"""
     abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n;
-                          base=QQ, presentation=:schubert)
+                          base=QQ, presentation=:polynomial)
 
 Return the flag variety associated to `root_system(family, n)` and the given marked vertices.
 One can specify a single vertex by its index.
@@ -135,7 +135,7 @@ abstract_flag_variety(
 ) = abstract_flag_variety(root_system(family, Int(n)), marked; kwargs...)
 
 @doc raw"""
-    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ, presentation=:schubert)
+    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ, presentation=:polynomial)
 
 Return the Lagrangian Grassmannian $\mathrm{LG}(n,2n)$ with its Plücker polarization.
 This is the flag variety $C_n/P_n$ for $n\geq 2$.
@@ -153,7 +153,7 @@ abstract_lagrangian_grassmannian(n::IntegerUnion; kwargs...) =
   abstract_flag_variety(:C, n, n; kwargs...)
 
 @doc raw"""
-    abstract_spinor_variety(n::IntegerUnion; base=QQ, presentation=:schubert)
+    abstract_spinor_variety(n::IntegerUnion; base=QQ, presentation=:polynomial)
 
 Return the component $D_n/P_n$ of the Grassmannian of maximal isotropic subspaces of a quadratic space of dimension $2n$, for $n\geq 4$.
 The polarization is the half-spin polarization.
@@ -172,7 +172,7 @@ abstract_spinor_variety(n::IntegerUnion; kwargs...) =
   abstract_flag_variety(:D, n, n; kwargs...)
 
 @doc raw"""
-    abstract_freudenthal_variety(; base=QQ, presentation=:schubert)
+    abstract_freudenthal_variety(; base=QQ, presentation=:polynomial)
 
 Return the Freudenthal variety $E_7/P_7$ with the polarization given by its minimal embedding in $\mathbb P^{55}$, see [CMP08](@cite).
 
@@ -214,7 +214,7 @@ Schubert classes indexed by the identity and the longest minimal representative.
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:A, 2), [1]);
+julia> X = abstract_flag_variety(root_system(:A, 2), [1]; presentation=:schubert);
 
 julia> A = chow_ring(X);
 
@@ -352,7 +352,7 @@ One can also specify $w$ by a reduced word.
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:A, 3), [2]);
+julia> X = abstract_flag_variety(root_system(:A, 3), [2]; presentation=:schubert);
 
 julia> w = weyl_group(X)([1, 3, 2]);
 
@@ -397,7 +397,7 @@ The index must be minimal and belong to the Weyl group of the flag.
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:C, 3), [3]);
+julia> X = abstract_flag_variety(root_system(:C, 3), [3]; presentation=:schubert);
 
 julia> coeff(polarization(X)^2, weyl_group(X)([2, 3]))
 2
@@ -511,7 +511,7 @@ Return the integral of `x`, i.e. the coefficient of the class of a point in `x`.
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:B, 3), [1]);
+julia> X = abstract_flag_variety(root_system(:B, 3), [1]; presentation=:schubert);
 
 julia> integral(1 + polarization(X) + 3*point_class(X))
 3
@@ -555,7 +555,7 @@ The corresponding weight is minus the sum of the positive roots outside the root
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:A, 3), [1, 2]);
+julia> X = abstract_flag_variety(root_system(:A, 3), [1, 2]; presentation=:schubert);
 
 julia> canonical_class(X)
 -2*sigma[1] - 3*sigma[2]
@@ -625,7 +625,7 @@ We use the product formula for the Poincaré polynomial [AC12](@cite).
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:D, 4), [1]);
+julia> X = abstract_flag_variety(root_system(:D, 4), [1]; presentation=:schubert);
 
 julia> Tuple(betti_numbers(X))
 (1, 1, 1, 2, 1, 1, 1)
@@ -752,7 +752,7 @@ The class dual to $\sigma_w$ is $\sigma_{w_0ww_{0,P}}$, see [Mih07](@cite).
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:D, 4), [1]);
+julia> X = abstract_flag_variety(root_system(:D, 4), [1]; presentation=:schubert);
 
 julia> dual_basis(X, 3) == reverse(basis(X, 3))
 true

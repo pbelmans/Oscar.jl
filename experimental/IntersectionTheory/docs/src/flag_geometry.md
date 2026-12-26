@@ -7,6 +7,9 @@ associated to a vector bundle endowed with a nondegenerate alternating or symmet
 
 ## Homogeneous bundles
 
+To keep track of the equivariant structure of a bundle we work on `schubert_model(X)`.
+We can also construct the flag variety directly with `presentation=:schubert`.
+
 ### Counting lines on a cubic surface
 
 Let $S$ be the tautological subbundle on $X=\mathrm{Gr}(2,4)$.
@@ -46,7 +49,7 @@ Equivariantly the middle term is the trivial bundle with fibre the standard repr
 We see the difference if we compare the classes before and after taking the ordinary Chern character.
 
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 1);
+julia> X = abstract_flag_variety(:A, 1; presentation=:schubert);
 
 julia> F = OO(X, -1) + OO(X, 1); G = 2*OO(X);
 
@@ -62,7 +65,7 @@ It carries a nondegenerate quadratic form with values in $\mathcal O(1)$.
 We denote the kernel of the resulting morphism $\operatorname{Sym}^2 S\to\mathcal O(1)$ by $S_2$.
 
 ```jldoctest cayley_collection
-julia> X = abstract_cayley_plane();
+julia> X = abstract_cayley_plane(; presentation=:schubert);
 
 julia> S = homogeneous_bundle(X, [0, 0, 0, 0, 0, 1]);
 
@@ -105,14 +108,14 @@ For a connected component of the Grassmannian of maximal isotropic subspaces of 
 we obtain $\bigwedge^2 S^\vee$ instead.
 
 ```jldoctest
-julia> L = abstract_lagrangian_grassmannian(3);
+julia> L = abstract_lagrangian_grassmannian(3; presentation=:schubert);
 
 julia> U = homogeneous_bundle(L, [1, 0, 0]);
 
 julia> tangent_bundle(L) == symmetric_power(U, 2)
 true
 
-julia> D = abstract_spinor_variety(5);
+julia> D = abstract_spinor_variety(5; presentation=:schubert);
 
 julia> V = homogeneous_bundle(D, [1, 0, 0, 0, 0]);
 
@@ -128,15 +131,31 @@ julia> chern_number(L, [2, 1, 1, 1, 1]), length(chern_numbers(L))
 
 ### Choosing a computation
 
-To compute a single Chern class $c_k(F)$ we only need Schubert classes of codimension at most $k$.
+In Schubert coordinates, to compute a single Chern class $c_k(F)$ we only need Schubert classes of codimension at most $k$.
 The lower Chern classes computed along the way are stored on `F`.
 To compute a Chern number we can apply Bott's residue formula [EG98](@cite) directly.
 The function `chern_numbers` computes the contributions to all the Chern numbers at a fixed point in one go.
+We use the same formulas for a flag variety given in polynomial coordinates.
 
 For $d=\dim X$, the computations of $\int_X c_d$, $\int_X c_1^d$ and $\int_X c_1c_{d-1}$ do not require a sum over the fixed points.
 For the last of these we use the formula of Libgober and Wood [LW90](@cite).
 Chern classes can be computed with integral coefficients.
 For the Chern character and the Todd class we use rational coefficients.
+
+If the sum of the indices is less than the dimension, we can multiply by the appropriate power of the polarization.
+For example, on the Cayley plane we have $c_2(T_X)=69H^2$, where $H$ is the hyperplane class.
+
+```jldoctest
+julia> X = abstract_cayley_plane();
+
+julia> polarized_chern_number(X, 2) == 69*degree(X) == 5382
+true
+```
+
+For $\int_X c_2 H^{d-2}$ we use the coefficient of $t^{d-2}$ in the Hilbert polynomial.
+By Riemann–Roch this gives us $\int_X (c_1^2+c_2)H^{d-2}$ after multiplication by $12(d-2)!$.
+The coefficient of $t^2$ in $\int_X (H+tc_1)^d$ gives the contribution of $c_1^2$ after division by $\binom d2$.
+Both polynomials can be computed using the Weyl dimension formula.
 
 ## The Cayley plane in projective space
 
@@ -147,7 +166,7 @@ We recover the Chern classes of the normal bundle in codimensions $1$, $2$ and
 computed in [IM05](@cite), Proposition 7.1.
 
 ```jldoctest
-julia> X = abstract_cayley_plane(); f = projective_embedding(X);
+julia> X = abstract_cayley_plane(; presentation=:schubert); f = projective_embedding(X);
 
 julia> ambient_dim(f), rank(normal_bundle(f))
 (26, 10)
@@ -187,7 +206,7 @@ true
 
 ### Moving to polynomial coordinates
 
-We can also describe the Chow ring of a flag variety by generators and relations.
+By default we describe the Chow ring of a flag variety by generators and relations.
 For the classical groups we use the tautological bundles, see [Two presentations in type A](@ref).
 For the exceptional groups we can do this for any choice of marked vertices,
 with rational coefficients.
@@ -206,7 +225,7 @@ For example, the rational Chow ring of the adjoint variety of type $E_8$ is gen
 We can use the usual operations on abstract varieties.
 
 ```jldoctest
-julia> X = abstract_flag_variety(:E, 8, 8; presentation=:polynomial);
+julia> X = abstract_flag_variety(:E, 8, 8);
 
 julia> Tuple(degree(Int, x) for x in gens(X))
 (1, 6, 10)
@@ -215,7 +234,7 @@ julia> dim(X), degree(X), euler_number(X)
 (57, 126937516885200, 240)
 ```
 
-For the Cayley plane the separate constructor `abstract_cayley_plane(; presentation=:polynomial)`
+For the Cayley plane the separate constructor `abstract_cayley_plane()`
 retains the four generators $H,\sigma'_4,\sigma_8,p$ of [IM05](@cite).
 
 The function `schubert_model` gives us access to the Schubert basis of such a flag variety.
@@ -223,7 +242,7 @@ For example, consider the two classes $s,t$ of codimension $4$ on the Cayley p
 We can compute their product in either presentation.
 
 ```jldoctest
-julia> Y = abstract_flag_variety(:E, 6, 1; presentation=:polynomial);
+julia> Y = abstract_flag_variety(:E, 6, 1);
 
 julia> X = schubert_model(Y); s, t = basis(X, 4);
 
@@ -242,7 +261,7 @@ The resulting `AbstractVariety` can be used to transport classes and bundles to 
 For example, we can form the projective bundle associated to the dual of the tautological subbundle on $\mathrm{Gr}(2,4)$.
 
 ```jldoctest
-julia> G = abstract_flag_variety(:A, 3, 2);
+julia> G = abstract_flag_variety(:A, 3, 2; presentation=:schubert);
 
 julia> Y = abstract_variety(G, [polarization(G), first(basis(G, 2))]);
 

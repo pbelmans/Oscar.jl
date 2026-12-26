@@ -1,6 +1,6 @@
 # Check that the exact ranks returned by Oscar can be used as indices and exponents.
 @testset "Integer arguments for homogeneous bundles" begin
-  X = abstract_flag_variety(:A, ZZ(3), ZZ(2))
+  X = abstract_flag_variety(:A, ZZ(3), ZZ(2); presentation=:schubert)
   S = homogeneous_bundle(X, ZZ.([1, 0, 0]))
   for k in (Int32(2), big(2), rank(S))
     @test S^k == S^2
@@ -21,7 +21,7 @@ end
 
 @testset "Homogeneous bundles" begin
   # The zero locus of Sym^3 S^* parametrizes lines on a cubic surface (EH16).
-  X = abstract_flag_variety(:A, 3, 2)
+  X = abstract_flag_variety(:A, 3, 2; presentation=:schubert)
   S = homogeneous_bundle(X, [1, 0, 0])
   @test rank(S) == 2
   @test det(S) == exterior_power(S, 2) == OO(X, 1)
@@ -46,7 +46,7 @@ end
     X, fundamental_weight(root_system(:A, 3), 1)
   )
   @test_throws ArgumentError OO(X, QQ(1, 2) * polarization(X))
-  @test_throws ArgumentError S + OO(abstract_flag_variety(:A, 3, 2))
+  @test_throws ArgumentError S + OO(abstract_flag_variety(:A, 3, 2; presentation=:schubert))
   @test_throws ArgumentError chern_number(X, 2, 1)
   @test_throws ArgumentError chern_number(X, 4, 0)
   @test_throws ArgumentError chern_character(
@@ -54,19 +54,19 @@ end
   )
 
   # Lagrangian tangent bundle Sym^2 S^* and spinor tangent bundle wedge^2 S^*.
-  L = abstract_lagrangian_grassmannian(3)
+  L = abstract_lagrangian_grassmannian(3; presentation=:schubert)
   @test tangent_bundle(L) == symmetric_power(homogeneous_bundle(L, [1, 0, 0]), 2)
-  D = abstract_spinor_variety(5)
+  D = abstract_spinor_variety(5; presentation=:schubert)
   @test tangent_bundle(D) == exterior_power(homogeneous_bundle(D, [1, 0, 0, 0, 0]), 2)
   @test det(homogeneous_bundle(D, [1, 0, 0, 0, 0])) == OO(D, 2)
 
   for (X, Y) in [
-    (abstract_flag_variety(:A, 3, 2), abstract_grassmannian(2, 4)),
-    (abstract_flag_variety(:A, 3, [1, 3]), abstract_flag_variety(1, 3, 4)),
-    (abstract_flag_variety(:B, 3, 1), abstract_quadric(5)),
-    (abstract_lagrangian_grassmannian(2), abstract_quadric(3)),
-    (abstract_flag_variety(:D, 4, 1), abstract_quadric(6)),
-    (abstract_flag_variety(:G, 2, 1), abstract_quadric(5)),
+    (abstract_flag_variety(:A, 3, 2; presentation=:schubert), abstract_grassmannian(2, 4)),
+    (abstract_flag_variety(:A, 3, [1, 3]; presentation=:schubert), abstract_flag_variety(1, 3, 4)),
+    (abstract_flag_variety(:B, 3, 1; presentation=:schubert), abstract_quadric(5)),
+    (abstract_lagrangian_grassmannian(2; presentation=:schubert), abstract_quadric(3)),
+    (abstract_flag_variety(:D, 4, 1; presentation=:schubert), abstract_quadric(6)),
+    (abstract_flag_variety(:G, 2, 1; presentation=:schubert), abstract_quadric(5)),
   ]
     F = tangent_bundle(X)
     c = total_chern_class(F)
@@ -81,7 +81,7 @@ end
     @test integral(todd_class(X)) == chi(0, X) == 1
     @test integral(chern_character(F) * todd_class(X)) == euler_characteristic(F)
   end
-  P = abstract_flag_variety(:A, 2, Int[])
+  P = abstract_flag_variety(:A, 2, Int[]; presentation=:schubert)
   @test isone(total_chern_class(P))
   @test isone(chern_number(P))
   @test length(chern_numbers(P)) == 1
@@ -97,7 +97,7 @@ end
 # Deep copies keep their parents and copy repeated references only once.
 @testset "Deep copies on a flag variety" begin
   for K in (QQ, ZZ)
-    X = abstract_flag_variety(:A, 3, 2; base=K)
+    X = abstract_flag_variety(:A, 3, 2; base=K, presentation=:schubert)
     F = tangent_bundle(X)
     c = total_chern_class(F)
     G, G2, d, d2 = deepcopy((F, F, c, c))
@@ -118,7 +118,7 @@ end
 
 # The pullback morphism must be defined on every rational class, including 1/2.
 @testset "Coefficients of the projective pullback" begin
-  X = abstract_flag_variety(:A, 1)
+  X = abstract_flag_variety(:A, 1; presentation=:schubert)
   f = projective_embedding(X, 2 * polarization(X))
   p = pullback_morphism(f)
   A = chow_ring(codomain(f))
@@ -134,20 +134,20 @@ end
 
 @testset "Projective embeddings" begin
   for (X, N) in [
-    (abstract_lagrangian_grassmannian(3), 13),
-    (abstract_spinor_variety(5), 15),
-    (abstract_flag_variety(:G, 2, 2), 13),
-    (abstract_flag_variety(:F, 4, 4), 25),
-    (abstract_cayley_plane(), 26),
-    (abstract_freudenthal_variety(), 55),
-    (abstract_flag_variety(:E, 8, 8), 247),
+    (abstract_lagrangian_grassmannian(3; presentation=:schubert), 13),
+    (abstract_spinor_variety(5; presentation=:schubert), 15),
+    (abstract_flag_variety(:G, 2, 2; presentation=:schubert), 13),
+    (abstract_flag_variety(:F, 4, 4; presentation=:schubert), 25),
+    (abstract_cayley_plane(; presentation=:schubert), 26),
+    (abstract_freudenthal_variety(; presentation=:schubert), 55),
+    (abstract_flag_variety(:E, 8, 8; presentation=:schubert), 247),
   ]
     f = projective_embedding(X)
     @test ambient_dim(f) == N
     @test rank(normal_bundle(f)) == -dim(f) == N - dim(X)
     @test euler_characteristic(OO(X, 1)) == N + 1
   end
-  X = abstract_flag_variety(:A, 3, 2)
+  X = abstract_flag_variety(:A, 3, 2; presentation=:schubert)
   h = polarization(X)
   @test ambient_dim(projective_embedding(X, 2 * h)) == 19
   @test_throws ArgumentError projective_embedding(X, -h)
@@ -169,7 +169,7 @@ end
 
 @testset "Cayley plane and polynomial conversion" begin
   # Iliev–Manivel, IM05, Proposition 7.1.
-  X = abstract_cayley_plane()
+  X = abstract_cayley_plane(; presentation=:schubert)
   h = polarization(X)
   s, t = basis(X, 4)
   a, b, c = basis(X, 8)
@@ -185,7 +185,7 @@ end
   @test integral(chern_class(X, 2) * h^14) == 5382
   @test length(chern_numbers(X)) == 231
   @test base(abstract_cayley_plane(; base=ZZ)) === ZZ
-  Y = abstract_cayley_plane(; presentation=:polynomial)
+  Y = abstract_cayley_plane()
   H, S, A, p = gens(Y)
   @test integral(H^16) == 78
   @test S^2 * A == p
@@ -193,7 +193,7 @@ end
   @test dim(codomain(structure_map(Y))) == 26
   @test chern_number(Y, 4, 4, 8) == chern_number(X, 4, 4, 8)
   @test_throws ArgumentError abstract_cayley_plane(; presentation=:other)
-  G = abstract_flag_variety(:A, 3, 2)
+  G = abstract_flag_variety(:A, 3, 2; presentation=:schubert)
   @test_throws ArgumentError abstract_variety(G, [polarization(G)])
   @test_throws ArgumentError abstract_variety(
     G, [polarization(G), first(basis(G, 2))]; symbols=[:h, "h"]
@@ -220,7 +220,7 @@ end
 
 @testset "Cayley plane exceptional collection" begin
   # Faenzi–Manivel, FM15, main theorem.
-  X = abstract_cayley_plane()
+  X = abstract_cayley_plane(; presentation=:schubert)
   S = homogeneous_bundle(X, [0, 0, 0, 0, 0, 1])
   S2 = homogeneous_bundle(X, [0, 0, 0, 0, 0, 2])
   @test rank(S) == 10 && rank(S2) == 54
@@ -244,8 +244,12 @@ end
 
 @testset "Schubert restrictions and Chern numbers" begin
   IT = Oscar.IntersectionTheory
-  for X in (abstract_flag_variety(:G, 2), abstract_flag_variety(:B, 3, [1, 3]),
-    abstract_flag_variety(:C, 3, 2), abstract_cayley_plane())
+  for X in (
+    abstract_flag_variety(:G, 2; presentation=:schubert),
+    abstract_flag_variety(:B, 3, [1, 3]; presentation=:schubert),
+    abstract_flag_variety(:C, 3, 2; presentation=:schubert),
+    abstract_cayley_plane(; presentation=:schubert),
+  )
     # Compare both directions of the subword recurrence, including vanishing entries.
     indices, edges = IT._left_ascents(X, dim(X))
     @test length(indices) == euler_number(X)
@@ -259,7 +263,7 @@ end
     end
   end
 
-  X = abstract_flag_variety(:A, 2)
+  X = abstract_flag_variety(:A, 2; presentation=:schubert)
   w = fundamental_weight(root_system(X), 1)
   L = homogeneous_bundle(X, w)
   Oscar.reflect!(w, 1)
@@ -288,8 +292,8 @@ end
 # Compare numerical formulas on polynomial flags with integration in the quotient.
 @testset "Characteristic numbers of polynomial flags" begin
   for X in (
-    abstract_lagrangian_grassmannian(3; presentation=:polynomial),
-    abstract_flag_variety(:G, 2, 1; presentation=:polynomial),
+    abstract_lagrangian_grassmannian(3),
+    abstract_flag_variety(:G, 2, 1),
   )
     c = total_chern_class(X)
     for (lambda, n) in chern_numbers(X)
@@ -303,7 +307,7 @@ end
     @test iszero(chi(ZZ(2)^80, X))
     @test_throws ArgumentError chern_number(X, ZZ(2)^80)
   end
-  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4]; presentation=:polynomial)
+  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4])
   @test chern_number(X, 57) == 120960
   @test chi(1, X) == -4
 end
@@ -312,9 +316,9 @@ end
 @testset "Polarized Chern numbers" begin
   for X in (
     abstract_projective_space(4),
-    abstract_flag_variety(:A, 3, [1, 3]; presentation=:polynomial),
+    abstract_flag_variety(:A, 3, [1, 3]),
     abstract_lagrangian_grassmannian(3; base=ZZ),
-    abstract_flag_variety(:G, 2, 2; presentation=:polynomial),
+    abstract_flag_variety(:G, 2, 2),
   )
     d = dim(X)
     H = polarization(X)
@@ -330,10 +334,30 @@ end
     @test_throws ArgumentError polarized_chern_number(X, -1, 2)
     @test_throws ArgumentError polarized_chern_number(X, ZZ(2)^80)
   end
-  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4]; presentation=:polynomial)
+  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4])
   # Computed independently as the product of c_2 and H^55 in both presentations.
   @test polarized_chern_number(X, 2) ==
     ZZ("3267040217539126047115570489851152858835218021371320100454400000000")
+end
+
+# The rational constructors give polynomial flags with an attached Schubert basis.
+@testset "Default flag presentation" begin
+  for X in (
+    abstract_flag_variety(root_system(:A, 3), [1, 3]),
+    abstract_flag_variety(:G, 2),
+    abstract_lagrangian_grassmannian(3),
+    abstract_spinor_variety(4),
+    abstract_cayley_plane(),
+    abstract_freudenthal_variety(),
+  )
+    @test X isa AbstractVariety
+    @test schubert_model(X) isa WeylFlagVariety
+    @test base(X) === QQ
+    @test X(polarization(schubert_model(X))) == polarization(X)
+  end
+  @test abstract_flag_variety(:A, 2; presentation=:polynomial) isa AbstractVariety
+  @test abstract_flag_variety(:A, 2; presentation=:schubert) isa WeylFlagVariety
+  @test abstract_flag_variety(:A, 2; base=ZZ) isa WeylFlagVariety
 end
 
 # Compare polynomial flags with the Weyl model, including both ends of type D.
@@ -342,7 +366,7 @@ end
     (:A, 3, [2]), (:A, 3, [1, 3]), (:B, 3, [1, 3]), (:C, 3, [2, 3]),
     (:D, 4, [1]), (:D, 4, [3]), (:D, 4, [4]), (:D, 4, [1, 3]), (:D, 4, [3, 4]),
   )
-    X = abstract_flag_variety(family, n, marked)
+    X = abstract_flag_variety(family, n, marked; presentation=:schubert)
     Y = abstract_variety(X)
     @test Y isa AbstractVariety
     @test dim(Y) == dim(X)
@@ -353,18 +377,18 @@ end
     @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
     @test pushforward(structure_map(Y), point_class(Y)) == 1
   end
-  C = abstract_lagrangian_grassmannian(3; presentation=:polynomial)
+  C = abstract_lagrangian_grassmannian(3)
   S = only(tautological_bundles(C))
   @test tangent_bundle(C) == symmetric_power(dual(S), 2)
   @test dim(projective_bundle(S)) == 8
-  D = abstract_spinor_variety(4; presentation=:polynomial)
+  D = abstract_spinor_variety(4)
   @test -chern_class(only(tautological_bundles(D)), 1) == 2 * polarization(D)
-  G = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  G = abstract_flag_variety(:A, 3, 2)
   @test integral(schubert_class(G, [2, 1]) * polarization(G)) == 1
-  @test dim(abstract_flag_variety(:C, 3, Int[]; presentation=:polynomial)) == 0
+  @test dim(abstract_flag_variety(:C, 3, Int[])) == 0
   perm = [3, 1, 2]
   R = root_system(cartan_matrix(:C, 3)[perm, perm])
-  @test degree(abstract_flag_variety(R, 1; presentation=:polynomial)) == 16
+  @test degree(abstract_flag_variety(R, 1)) == 16
   @test_throws ArgumentError abstract_flag_variety(:A, 2; presentation=:unknown)
   @test_throws ArgumentError abstract_flag_variety(
     :C, 3, 3; base=ZZ, presentation=:polynomial
@@ -377,7 +401,7 @@ end
     R = root_system(family, n)
     for k in 1:(2^n - 1)
       nodes = findall(i -> !iszero(k & (1 << (i - 1))), 1:n)
-      X = abstract_flag_variety(R, nodes)
+      X = abstract_flag_variety(R, nodes; presentation=:schubert)
       cells = euler_number(X)
       cells > 4032 &&
         !(family === :E && ((n == 7 && nodes == [4]) || (n == 8 && nodes == [7]))) &&
@@ -402,13 +426,13 @@ end
       @test chern_number(Y, parts) == integral(chern_class(Y, 2) * chern_class(Y, 1)^(dim(Y) - 2))
     end
   end
-  X = abstract_freudenthal_variety(; presentation=:polynomial)
+  X = abstract_freudenthal_variety()
   @test degree(X) == 13110
   @test euler_characteristic(OO(X, 1)) == 56
-  Y = abstract_flag_variety(:G, 2, 2; presentation=:polynomial)
+  Y = abstract_flag_variety(:G, 2, 2)
   @test dim(projective_bundle(tangent_bundle(Y))) == 9
-  @test degree(abstract_flag_variety(:E, 8, 8; presentation=:polynomial)) == 126937516885200
-  X = abstract_flag_variety(:E, 6, [1, 2, 3])
+  @test degree(abstract_flag_variety(:E, 8, 8)) == 126937516885200
+  X = abstract_flag_variety(:E, 6, [1, 2, 3]; presentation=:schubert)
   Y = abstract_variety(X)
   c = chern_class(Y, 1)
   @test c == Y(chern_class(X, 1))
@@ -441,7 +465,7 @@ end
     @test !iszero(det(J))
     sums = [sum(a -> a^d, vals) for d in degrees]
     for marked in markings
-      X = abstract_flag_variety(R, marked)
+      X = abstract_flag_variety(R, marked; presentation=:schubert)
       Y = abstract_variety(X)
       @test dim(Y) == dim(X)
       @test degree(Y) == degree(X)
@@ -464,7 +488,7 @@ end
     end
   end
   R = root_system(cartan_matrix(:E, 6)[6:-1:1, 6:-1:1])
-  X = abstract_flag_variety(R, [4, 5, 6])
+  X = abstract_flag_variety(R, [4, 5, 6]; presentation=:schubert)
   Y = abstract_variety(X)
   @test Y(chern_class(X, 3)) == chern_class(Y, 3)
   @test Y(polarization(X)^2) == polarization(Y)^2
@@ -484,14 +508,15 @@ end
     for s in steps
       cells *= euler_number(s.X)
       @test cells == minimum(
-        euler_number(abstract_flag_variety(R, [prefix; j])) for j in setdiff(marked, prefix)
+        euler_number(abstract_flag_variety(R, [prefix; j]; presentation=:schubert)) for
+        j in setdiff(marked, prefix)
       )
       push!(prefix, marked[s.divisor])
-      @test cells == euler_number(abstract_flag_variety(R, prefix))
+      @test cells == euler_number(abstract_flag_variety(R, prefix; presentation=:schubert))
     end
   end
   R = root_system(cartan_matrix(:E, 7)[7:-1:1, 7:-1:1])
-  X = abstract_flag_variety(R, [1, 2, 3, 4])
+  X = abstract_flag_variety(R, [1, 2, 3, 4]; presentation=:schubert)
   Y = abstract_variety(X)
   for (i, j) in enumerate(4:-1:1)
     @test lift(Y(schubert_class(X, [j]))) == lift(gens(Y)[i])
@@ -502,7 +527,7 @@ end
 
 # Asking for the basis before any arithmetic must use the same order as the quotient.
 @testset "First integral in a Borel presentation" begin
-  X = abstract_flag_variety(:E, 6, [2, 5, 6])
+  X = abstract_flag_variety(:E, 6, [2, 5, 6]; presentation=:schubert)
   Y = abstract_variety(X)
   B = chow_ring(Y)
   @test default_ordering(base_ring(B)) == ordering(B)
@@ -513,7 +538,7 @@ end
 
 # Multiplying the relative Chern classes recovers the tangent Chern classes.
 @testset "Total Chern class along a Borel tower" begin
-  X = abstract_flag_variety(:E, 6, [4, 6])
+  X = abstract_flag_variety(:E, 6, [4, 6]; presentation=:schubert)
   Y = abstract_variety(X)
   c = total_chern_class(Y)
   @test c[3] == Y(chern_class(X, 3))
@@ -525,7 +550,7 @@ end
   R = root_system((:A, 1), (:A, 2))
   C = cartan_matrix(R)
   for (S, marks) in ((R, [1, 2]), (root_system(C[[2, 1, 3], [2, 1, 3]]), [2, 1]))
-    X = abstract_flag_variety(S, marks; presentation=:polynomial)
+    X = abstract_flag_variety(S, marks)
     W = weyl_group(X)
     u, v = [schubert_class(X, W([i])) for i in marks]
     @test iszero(u^2) && iszero(v^3)
@@ -539,8 +564,8 @@ end
 # Schubert classes on polynomial flags use the original Weyl group and Chow ring.
 @testset "Schubert classes on polynomial flags" begin
   for X in (
-    abstract_lagrangian_grassmannian(3; presentation=:polynomial),
-    abstract_cayley_plane(; presentation=:polynomial),
+    abstract_lagrangian_grassmannian(3),
+    abstract_cayley_plane(),
   )
     S = schubert_model(X)
     @test root_system(X) === root_system(S)
@@ -554,7 +579,7 @@ end
     end
     @test_throws ArgumentError schubert_classes(X, -1)
   end
-  X = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  X = abstract_flag_variety(:A, 3, 2)
   @test schubert_class(X, weyl_group(X)([2])) == schubert_class(X, [1])
   @test schubert_classes(X, Int32(2)) == [schubert_class(X, 2), schubert_class(X, 1, 1)]
   @test_throws ArgumentError schubert_class(X, weyl_group(X)([1]))
@@ -570,7 +595,7 @@ end
     (:D, 4, [3]), (:D, 4, [4]), (:D, 4, [3, 4]),
     (:G, 2, [1, 2]), (:F, 4, [4]), (:E, 6, [1]),
   )
-    X = abstract_flag_variety(family, n, nodes)
+    X = abstract_flag_variety(family, n, nodes; presentation=:schubert)
     Y = abstract_variety(X)
     @test schubert_model(Y) === X
     @test Y(polarization(X)) == polarization(Y)
@@ -579,14 +604,15 @@ end
     @test Y(tangent_bundle(X)) == tangent_bundle(Y)
     @test Y(point_class(X)) == point_class(Y)
     @test Y(zero(chow_ring(X))) == 0
-    @test_throws ArgumentError Y(polarization(abstract_flag_variety(family, n, nodes)))
+    Z = abstract_flag_variety(family, n, nodes; presentation=:schubert)
+    @test_throws ArgumentError Y(polarization(Z))
     for k in 0:dim(X)
       for a in basis(X, k)
         @test Y(a * polarization(X)) == Y(a) * polarization(Y)
       end
     end
   end
-  Y = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  Y = abstract_flag_variety(:A, 3, 2)
   X = schubert_model(Y)
   F = Y(homogeneous_bundle(X, [1, 0, 0]))
   @test F == dual(first(tautological_bundles(Y)))
@@ -594,17 +620,17 @@ end
   @test_throws ArgumentError schubert_model(abstract_projective_space(1))
   Q = abstract_variety(X, [polarization(X), first(basis(X, 2))])
   @test schubert_model(Q) === X
-  Z = abstract_cayley_plane(; presentation=:polynomial)
+  Z = abstract_cayley_plane()
   W = schubert_model(Z)
   @test Z(first(basis(W, 8))) == gens(Z)[3]
-  P = abstract_flag_variety(:A, 1)
+  P = abstract_flag_variety(:A, 1; presentation=:schubert)
   L = abstract_variety(P)
   V = OO(P, -1) + OO(P, 1)
   @test V != 2 * OO(P)
   @test L(V) == 2 * OO(L)
   @test L(1 + polarization(P)) == 1 + polarization(L)
   R = root_system(cartan_matrix(:E, 8)[8:-1:1, 8:-1:1])
-  E = abstract_flag_variety(R, 1)
+  E = abstract_flag_variety(R, 1; presentation=:schubert)
   B = abstract_variety(E)
   @test B(chern_class(E, 6)) == chern_class(B, 6)
 end

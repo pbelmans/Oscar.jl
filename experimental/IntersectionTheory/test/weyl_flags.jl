@@ -1,7 +1,7 @@
 # A first power has its own coordinates, also for classes which are not divisors.
 @testset "Powers of Schubert classes" begin
   for K in (QQ, ZZ)
-    X = abstract_lagrangian_grassmannian(3; base=K)
+    X = abstract_lagrangian_grassmannian(3; base=K, presentation=:schubert)
     A = chow_ring(X)
     h = polarization(X)
     s = only(basis(X, 2))
@@ -17,9 +17,9 @@ end
 # Arithmetic coerces scalars, while dictionary keys distinguish their parents.
 @testset "Schubert classes as keys" begin
   for K in (QQ, ZZ)
-    X = abstract_flag_variety(:A, 1; base=K)
+    X = abstract_flag_variety(:A, 1; base=K, presentation=:schubert)
     A = chow_ring(X)
-    B = chow_ring(abstract_flag_variety(root_system(X); base=K))
+    B = chow_ring(abstract_flag_variety(root_system(X); base=K, presentation=:schubert))
     for c in (0, 1, big(-3), 2//1, ZZ(4), QQ(5))
       a = A(c)
       @test a == c && c == a
@@ -41,7 +41,7 @@ end
 # Test arithmetic and grading over both coefficient rings, including nonunits.
 @testset "Schubert Chow ring interface" begin
   for K in (QQ, ZZ)
-    X = abstract_lagrangian_grassmannian(ZZ(3); base=K)
+    X = abstract_lagrangian_grassmannian(ZZ(3); base=K, presentation=:schubert)
     A = chow_ring(X)
     h = polarization(X)
     s = only(basis(X, ZZ(2)))
@@ -59,7 +59,7 @@ end
     @test_throws DivideError divexact(h, 0)
     @test_throws DivideError divexact(zero(A), zero(A))
     @test_throws ArgumentError divexact(
-      h, polarization(abstract_lagrangian_grassmannian(3))
+      h, polarization(abstract_lagrangian_grassmannian(3; presentation=:schubert))
     )
     @test is_constant(A(2)) && is_constant(zero(A)) && !is_constant(1 + h)
     @test constant_coefficient(2 + h) == K(2)
@@ -94,7 +94,7 @@ end
 @testset "Schubert Chow rings of split flags" begin
   @testset "Indexing, parent and coefficients" begin
     R = root_system(:A, 3)
-    X = abstract_flag_variety(R, [2])
+    X = abstract_flag_variety(R, [2]; presentation=:schubert)
     A = chow_ring(X)
     W = weyl_group(R)
     @test root_system(X) === R
@@ -117,7 +117,7 @@ end
     @test_throws ArgumentError abstract_flag_variety(R; base=GF(2))
     @test_throws ArgumentError abstract_flag_variety(root_system([2 -2; -2 2]))
     @test_throws ArgumentError basis(X, 5)
-    Y = abstract_flag_variety(R, [2])
+    Y = abstract_flag_variety(R, [2]; presentation=:schubert)
     h = polarization(X)
     @test_throws ArgumentError h + polarization(Y)
     @test_throws ArgumentError h * polarization(Y)
@@ -142,7 +142,7 @@ end
     @test sprint(show, 1 - h) == "1 - sigma[2]"
     @test sprint(show, zero(A)) == "0"
 
-    P = abstract_flag_variety(R, Int[])
+    P = abstract_flag_variety(R, Int[]; presentation=:schubert)
     @test dim(P) == 0
     @test degree(P) == integral(point_class(P)) == euler_number(P) == 1
     @test iszero(canonical_class(P))
@@ -175,14 +175,14 @@ end
       @test degree(X) == deg
       @test canonical_class(X) == -index * polarization(X)
     end
-    X = abstract_spinor_variety(5)
+    X = abstract_spinor_variety(5; presentation=:schubert)
     @test base(X) === QQ
     @test polarization(X) == schubert_class(X, [5])
     @test degree(X) == degree(abstract_flag_variety(:D, 5, 4))
   end
 
   @testset "Type A and products" begin
-    X = abstract_flag_variety(root_system(:A, 3), [1, 3])
+    X = abstract_flag_variety(root_system(:A, 3), [1, 3]; presentation=:schubert)
     F = abstract_flag_variety(1, 3, 4)
     @test dim(X) == dim(F) == 5
     @test degree(X) == degree(F) == 20
@@ -192,7 +192,7 @@ end
     @test integral(x^2 * y^3) == 1
     @test integral((2 * x - y)^5) == 40
     @test canonical_class(X) == -3 * (x + y)
-    Y = abstract_flag_variety(root_system((:A, 1), (:A, 2)), [1, 2])
+    Y = abstract_flag_variety(root_system((:A, 1), (:A, 2)), [1, 2]; presentation=:schubert)
     u, v = basis(Y, 1)
     @test iszero(u^2) && iszero(v^3)
     @test u * v^2 == point_class(Y)
@@ -204,11 +204,11 @@ end
     # Compare root heights, Schubert classes and the Hilbert function of
     # the polynomial presentation, with its original generator weights.
     for (X, Y) in (
-      (abstract_flag_variety(:A, 4, 2), abstract_grassmannian(2, 5)),
-      (abstract_flag_variety(:A, 3, [1, 2]), abstract_flag_variety(1, 2, 4)),
-      (abstract_flag_variety(:A, 3), abstract_flag_variety(1, 2, 3, 4)),
-      (abstract_flag_variety(:D, 4, 1), abstract_quadric(6)),
-      (abstract_flag_variety(:E, 6, 1), abstract_cayley_plane(; presentation=:polynomial)),
+      (abstract_flag_variety(:A, 4, 2; presentation=:schubert), abstract_grassmannian(2, 5)),
+      (abstract_flag_variety(:A, 3, [1, 2]; presentation=:schubert), abstract_flag_variety(1, 2, 4)),
+      (abstract_flag_variety(:A, 3; presentation=:schubert), abstract_flag_variety(1, 2, 3, 4)),
+      (abstract_flag_variety(:D, 4, 1; presentation=:schubert), abstract_quadric(6)),
+      (abstract_flag_variety(:E, 6, 1; presentation=:schubert), abstract_cayley_plane()),
     )
       A = chow_ring(Y)
       dims = [hilbert_function(A, k) for k in 0:dim(Y)]
@@ -246,7 +246,7 @@ end
       # Force successive Chevalley steps, bypassing the top-power formula.
       @test h^(d - 1) * h == deg * point_class(X)
     end
-    X = abstract_flag_variety(root_system(:E, 8))
+    X = abstract_flag_variety(root_system(:E, 8); presentation=:schubert)
     @test dim(X) == 120
     @test euler_number(X) == sum(betti_numbers(X)) == 696729600
     @test integral(polarization(X)^120) == factorial(ZZ(120))
@@ -284,7 +284,7 @@ end
       C = cartan_matrix(R)
       N = order(weyl_group(R))
       for k in 0:n, marked in combinations(n, k)
-        X = abstract_flag_variety(R, marked)
+        X = abstract_flag_variety(R, marked; presentation=:schubert)
         levi = setdiff(1:n, marked)
         L = C[levi, levi]
         m = isempty(levi) ? ZZ(1) : order(weyl_group(L))
@@ -300,7 +300,7 @@ end
   @testset "Products beyond divisors" begin
     # Chaput–Manivel–Perrin, CMP07, Section 4.1.
     for n in (4, 5)
-      Q = abstract_flag_variety(root_system(:D, n), [1])
+      Q = abstract_flag_variety(root_system(:D, n), [1]; presentation=:schubert)
       a, b = basis(Q, n - 1)
       @test polarization(Q)^(n - 1) == a + b
       @test integral(a^2) == integral(b^2) == isodd(n)
@@ -316,7 +316,7 @@ end
     @test intersection_matrix(X) == intersection_matrix(reduce(vcat, basis(X)))
 
     # Iliev–Manivel, IM05, Section 5.
-    Y = abstract_flag_variety(root_system(:E, 6), [1])
+    Y = abstract_flag_variety(root_system(:E, 6), [1]; presentation=:schubert)
     H = polarization(Y)
     s, t = basis(Y, 4)
     a, b, c = basis(Y, 8)
@@ -329,22 +329,24 @@ end
     @test integral(s^4) == 3
     @test integral(t^4) == 9
     # F4/P4 is a hyperplane section of E6/P1 (BKS23).
-    F = abstract_flag_variety(root_system(:F, 4), [4])
+    F = abstract_flag_variety(root_system(:F, 4), [4]; presentation=:schubert)
     f, g = basis(F, 4)
     h = polarization(F)
     @test integral(f^2 * h^7) == integral(s^2 * H^8) == 14
     @test integral(f * g * h^7) == integral(s * t * H^8) == 19
     @test integral(g^2 * h^7) == integral(t^2 * H^8) == 26
-    Z = abstract_cayley_plane(; presentation=:polynomial)
+    Z = abstract_cayley_plane()
     @test degree(Y) == degree(Z)
     @test betti_numbers(Y) == betti_numbers(Z)
   end
 
   @testset "Bruhat order, duality and associativity" begin
-    for X in (abstract_flag_variety(root_system(:G, 2)),
-      abstract_flag_variety(root_system(:B, 3), [1, 3]),
-      abstract_flag_variety(root_system(:A, 3), [1, 3]),
-      abstract_flag_variety(root_system(:A, 3)))
+    for X in (
+      abstract_flag_variety(root_system(:G, 2); presentation=:schubert),
+      abstract_flag_variety(root_system(:B, 3), [1, 3]; presentation=:schubert),
+      abstract_flag_variety(root_system(:A, 3), [1, 3]; presentation=:schubert),
+      abstract_flag_variety(root_system(:A, 3); presentation=:schubert),
+    )
       B = basis(X)
       @test length.(B) == betti_numbers(X)
       @test B == [basis(X, k) for k in 0:dim(X)]
@@ -365,7 +367,7 @@ end
   @testset "Littlewood–Richardson in a 3 by 3 box" begin
     # Fulton, Young Tableaux (Ful97). The skew shape (3,2,1)/(2,1)
     # admits the lattice words 112 and 121 of content (2,1).
-    X = abstract_flag_variety(root_system(:A, 5), [3])
+    X = abstract_flag_variety(root_system(:A, 5), [3]; presentation=:schubert)
     G = abstract_grassmannian(3, 6)
     a = schubert_class(X, [2, 4, 3])
     b = schubert_class(G, [2, 1])
@@ -420,7 +422,7 @@ end
   @testset "Adjoint and coadjoint presentations" begin
     # Chaput–Perrin, CP11, Propositions 5.2–5.4 at q=0.
     R = root_system(:F, 4)
-    X = abstract_flag_variety(R, [1])
+    X = abstract_flag_variety(R, [1]; presentation=:schubert)
     h = polarization(X)
     s = schubert_class(X, [2, 3, 2, 1])
     a, b = basis(X, 8)
@@ -430,13 +432,13 @@ end
     @test iszero(3 * h^12 - 18 * h^8 * s + 24 * h^4 * s^2 + 8 * s^3)
     @test (integral(a * h^7), integral(b * h^7)) == (16, 40)
 
-    Y = abstract_flag_variety(R, [4])
+    Y = abstract_flag_variety(R, [4]; presentation=:schubert)
     h = polarization(Y)
     s = schubert_class(Y, [1, 2, 3, 4])
     @test iszero(2 * h^8 - 6 * h^4 * s + 3 * s^2)
     @test 11 * h^12 == 26 * h^8 * s
 
-    Z = abstract_flag_variety(root_system(:E, 6), [2])
+    Z = abstract_flag_variety(root_system(:E, 6), [2]; presentation=:schubert)
     h = polarization(Z)
     s = schubert_class(Z, [3, 4, 2])
     t = schubert_class(Z, [1, 3, 4, 2])
@@ -470,7 +472,7 @@ end
 # Pair complementary degrees, including unequal supports and cancellation.
 @testset "Poincaré pairing in Schubert coordinates" begin
   for K in (ZZ, QQ)
-    X = abstract_flag_variety(:A, 4; base=K)
+    X = abstract_flag_variety(:A, 4; base=K, presentation=:schubert)
     for k in 0:dim(X)
       B = basis(X, k)
       D = dual_basis(X, k)
@@ -495,11 +497,11 @@ end
   IT = Oscar.IntersectionTheory
   for K in (ZZ, QQ)
     for X in (
-      abstract_flag_variety(:A, 4; base=K),
-      abstract_flag_variety(:B, 3, [1, 3]; base=K),
-      abstract_flag_variety(:C, 3; base=K),
-      abstract_flag_variety(:G, 2; base=K),
-      abstract_cayley_plane(; base=K),
+      abstract_flag_variety(:A, 4; base=K, presentation=:schubert),
+      abstract_flag_variety(:B, 3, [1, 3]; base=K, presentation=:schubert),
+      abstract_flag_variety(:C, 3; base=K, presentation=:schubert),
+      abstract_flag_variety(:G, 2; base=K, presentation=:schubert),
+      abstract_cayley_plane(; base=K, presentation=:schubert),
     )
       B = basis(X)
       scale = K === QQ ? QQ(1, 3) : ZZ(1)
@@ -512,7 +514,7 @@ end
         @test x * y == y * x == expected
       end
     end
-    X = abstract_flag_variety(:A, 5; base=K)
+    X = abstract_flag_variety(:A, 5; base=K, presentation=:schubert)
     h = polarization(X)
     @test h^3 * h^3 == h^6
     @test h^3 * h^4 == h^7
@@ -530,7 +532,7 @@ end
     (root_system(:G, 2), [1]),
     (root_system(:A, 2), Int[]),
   )
-    X = abstract_flag_variety(R, marked)
+    X = abstract_flag_variety(R, marked; presentation=:schubert)
     W = weyl_group(R)
     levi = gens(W)[setdiff(1:rank(R), marked)]
     indices = [w for w in W if all(s -> length(w * s) > length(w), levi)]
@@ -561,7 +563,7 @@ end
 
   # OSCAR uses mutable Weyl elements with UInt8 letters. A caller may
   # change an index after constructing a class without invalidating its key.
-  X = abstract_flag_variety(root_system(:A, 3), UInt8[2])
+  X = abstract_flag_variety(root_system(:A, 3), UInt8[2]; presentation=:schubert)
   W = weyl_group(X)
   v = W([1, 2])
   a = schubert_class(X, v)

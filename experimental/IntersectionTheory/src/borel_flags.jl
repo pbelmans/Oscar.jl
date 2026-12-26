@@ -209,7 +209,7 @@ function _borel_steps(n, marked)
     end
     append!(factors, children)
     R = root_system(F.family, length(F.nodes))
-    X = abstract_flag_variety(R, m)
+    X = abstract_flag_variety(R, m; presentation=:schubert)
     # The fundamental weight in the current irreducible component
     # differs from the original one by a linear combination of earlier ones.
     coefs =

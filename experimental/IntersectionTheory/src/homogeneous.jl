@@ -46,7 +46,7 @@ We use its third symmetric power to count the lines on a general cubic surface [
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 3, 2);
+julia> X = abstract_flag_variety(:A, 3, 2; presentation=:schubert);
 
 julia> F = homogeneous_bundle(X, [1, 0, 0]);
 
@@ -466,7 +466,7 @@ For $d=\dim X$ we can compute $\int_X c_1c_{d-1}$ directly from the Betti numb
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 2, 1);
+julia> X = abstract_flag_variety(:A, 2, 1; presentation=:schubert);
 
 julia> chern_number(X, 2), chern_number(X, 1, 1)
 (3, 9)
@@ -605,7 +605,7 @@ Return the Euler pairing $\chi(X,F^\vee\otimes G)$ of `F` and `G` on the same f
 
 # Examples
 ```jldoctest
-julia> X = abstract_flag_variety(:A, 2, 1);
+julia> X = abstract_flag_variety(:A, 2, 1; presentation=:schubert);
 
 julia> euler_pairing(OO(X), OO(X, 1)), euler_pairing(OO(X, 1), OO(X))
 (3, 0)

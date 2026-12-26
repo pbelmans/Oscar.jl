@@ -17,7 +17,7 @@ Indeed, the three boxes of the skew diagram $(3,2,1)/(2,1)$ admit the two latti
 We compute $\int_{\mathrm{Gr}(3,6)}\sigma_{2,1}^3$ using both descriptions of the Grassmannian.
 
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:A, 5), [3]);
+julia> X = abstract_flag_variety(root_system(:A, 5), [3]; presentation=:schubert);
 
 julia> a = schubert_class(X, [2, 4, 3]);
 
@@ -43,7 +43,7 @@ On $Q^{2m-1}$ we have $h^m=2[\mathbb P^{m-1}]$, see [CMP07](@cite), Section 4.
 
 ```jldoctest
 julia> for m in 3:4
-         Q = abstract_flag_variety(root_system(:D, m+1), [1])
+         Q = abstract_flag_variety(root_system(:D, m+1), [1]; presentation=:schubert)
          a, b = basis(Q, m)
          @assert polarization(Q)^m == a+b
          println((m, integral(a^2), integral(a*b)))
@@ -173,7 +173,7 @@ Two general such lines meet in a point.
 The three middle classes form an orthonormal basis for the intersection pairing.
 
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:E, 6), [1]);
+julia> X = abstract_flag_variety(root_system(:E, 6), [1]; presentation=:schubert);
 
 julia> H = polarization(X);
 
@@ -193,7 +193,7 @@ true
 julia> integral(a^2), integral(s^4), integral(t^4), integral(H^8 * H^8)
 (1, 3, 9, 78)
 
-julia> degree(X) == degree(abstract_cayley_plane(; presentation=:polynomial))
+julia> degree(X) == degree(abstract_cayley_plane())
 true
 ```
 
@@ -213,9 +213,9 @@ julia> function pairings(X)
          return (integral(a^2*z), integral(a*b*z), integral(b^2*z))
        end;
 
-julia> Y = abstract_flag_variety(root_system(:F, 4), [4]);
+julia> Y = abstract_flag_variety(root_system(:F, 4), [4]; presentation=:schubert);
 
-julia> X = abstract_flag_variety(root_system(:E, 6), [1]);
+julia> X = abstract_flag_variety(root_system(:E, 6), [1]; presentation=:schubert);
 
 julia> pairings(Y), pairings(X)
 ((14, 19, 26), (14, 19, 26))
@@ -233,7 +233,7 @@ We compare the squares of the latter classes.
 ```jldoctest
 julia> R = root_system(:F, 4);
 
-julia> X = abstract_flag_variety(R, [1]);
+julia> X = abstract_flag_variety(R, [1]; presentation=:schubert);
 
 julia> h = polarization(X);
 
@@ -247,7 +247,7 @@ true
 julia> integral(a*h^7), integral(b*h^7), degree(X)
 (16, 40, 4992)
 
-julia> Y = abstract_flag_variety(R, [4]);
+julia> Y = abstract_flag_variety(R, [4]; presentation=:schubert);
 
 julia> k = polarization(Y);
 
@@ -266,7 +266,7 @@ We check the relation in codimension $8$ between the hyperplane class and
 the Schubert classes of codimensions $3$ and $4$ of [CP11](@cite), Proposition 5.4.
 
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:E, 6), [2]);
+julia> X = abstract_flag_variety(root_system(:E, 6), [2]; presentation=:schubert);
 
 julia> h = polarization(X);
 
@@ -339,7 +339,7 @@ Since the fundamental weight is minuscule, all multiplicities in Chevalley's for
 The latter computation thus counts the maximal chains in the Hasse diagram of [CMP08](@cite), Section 2.3.2.
 
 ```jldoctest
-julia> X = abstract_freudenthal_variety();
+julia> X = abstract_freudenthal_variety(; presentation=:schubert);
 
 julia> dim(X), euler_number(X), degree(X)
 (27, 56, 13110)
@@ -381,7 +381,7 @@ The full flag variety of $E_8$ has one cell for every element of its Weyl group
 Here the polarization corresponds to $\rho$, the sum of all fundamental weights.
 
 ```jldoctest
-julia> X = abstract_flag_variety(root_system(:E, 8));
+julia> X = abstract_flag_variety(root_system(:E, 8); presentation=:schubert);
 
 julia> dim(X), euler_number(X), length(basis(X, 119))
 (120, 696729600, 8)
