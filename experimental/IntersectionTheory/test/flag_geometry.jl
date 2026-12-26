@@ -116,6 +116,22 @@ end
   end
 end
 
+# The pullback morphism must be defined on every rational class, including 1/2.
+@testset "Coefficients of the projective pullback" begin
+  X = abstract_flag_variety(:A, 1)
+  f = projective_embedding(X, 2 * polarization(X))
+  p = pullback_morphism(f)
+  A = chow_ring(codomain(f))
+  @test domain(p) === A && codomain(p) === chow_ring(X)
+  @test p(A(1//2)) == chow_ring(X)(1//2)
+  @test p(QQ(1, 2) * polarization(codomain(f))) == polarization(X)
+
+  Y = abstract_flag_variety(:A, 1; base=ZZ)
+  g = projective_embedding(Y, 2 * polarization(Y))
+  @test_throws ArgumentError pullback_morphism(g)
+  @test pullback(g, polarization(codomain(g))) == 2 * polarization(Y)
+end
+
 @testset "Projective embeddings" begin
   for (X, N) in [
     (abstract_lagrangian_grassmannian(3), 13),

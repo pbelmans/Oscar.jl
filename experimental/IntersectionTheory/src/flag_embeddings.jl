@@ -155,11 +155,17 @@ end
 @doc raw"""
     pullback_morphism(f::FlagEmbedding)
 
-Return pullback along `f` as a map of Chow rings.
-Use rational coefficients on the source for this map to be defined on the entire Chow ring of the target.
+Return the pullback along $f\colon X\to\mathbb P^N$ as a homomorphism of Chow rings with rational coefficients.
+
+The Chow ring of the ambient projective space has coefficients in `QQ`.
+In particular, the pullback of $1/2$ must be half the fundamental class of $X$.
+Hence we require `base(X) == QQ`.
+For `base(X) == ZZ` one can still use `pullback(f, y)` for individual integral classes $y$.
 """
-pullback_morphism(f::FlagEmbedding) =
-  MapFromFunc(chow_ring(codomain(f)), chow_ring(domain(f)), y -> pullback(f, y))
+function pullback_morphism(f::FlagEmbedding)
+  @req base(domain(f)) === QQ "The pullback morphism requires rational coefficients on the flag variety"
+  return MapFromFunc(chow_ring(codomain(f)), chow_ring(domain(f)), y -> pullback(f, y))
+end
 
 @doc raw"""
     pushforward_morphism(f::FlagEmbedding)

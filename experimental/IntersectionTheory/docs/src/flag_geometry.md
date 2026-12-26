@@ -165,6 +165,11 @@ julia> pullback(f, h) == H && pushforward(f, one(chow_ring(X))) == 78*h^10
 true
 ```
 
+The Chow ring of the ambient projective space has rational coefficients.
+To obtain the ring homomorphism `pullback_morphism(f)` we therefore work with rational coefficients on $X$ as well.
+Indeed, the pullback of $1/2$ is half the fundamental class of $X$.
+If we work with integral coefficients on $X$ we can still pull back the hyperplane class using `pullback(f, h)`.
+
 ### The Euler number of a hyperplane section
 
 A smooth hyperplane section $Y$ of the Cayley plane $X$ is isomorphic to $F_4/P_4$, see [BKS23](@cite).
