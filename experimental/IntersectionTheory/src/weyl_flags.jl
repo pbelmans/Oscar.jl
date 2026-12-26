@@ -2,20 +2,16 @@
 # Split flags and their Schubert bases
 ###############################################################################
 
-"""Sparse Schubert coefficients of type `T`. Never mutate a Weyl element used as a key."""
+# Only nonzero coefficients are stored. Never mutate a Weyl element used as a key.
 const _SchubertTerms{T} = Dict{WeylGroupElem,T}
 
 @doc raw"""
     SchubertChowRing{T} <: Ring
 
-Parent of Schubert classes with coefficient type `T`. Obtain it with `A = chow_ring(X)`.
-Call `A()` for zero, `A(c)` for a constant and `A(x)` to check that a class belongs to `A`.
-Two independently constructed flags have distinct Chow rings.
-
-The marked nodes specify the divisor basis. The remaining nodes generate the Levi Weyl
-group. The entries of `outside` index both positive roots and their corresponding
-coroots in OSCAR's ordering. The longest elements of the group and the Levi determine
-the point index `top` and Poincaré duality. The ring caches reflections and Bruhat covers on demand.
+The Chow ring of a flag variety $G/P$, graded by codimension.
+Its coefficient ring is `QQ` or `ZZ`.
+If `A = chow_ring(X)`, then `A(c)` is the multiple of the fundamental class of `X` by $c$.
+Classes on independently constructed varieties belong to different rings.
 """
 struct SchubertChowRing{T} <: Ring
   roots::RootSystem
@@ -34,14 +30,9 @@ end
 @doc raw"""
     SchubertChowRingElem{T} <: RingElem
 
-A sum of opposite Schubert classes with coefficients of type `T`.
-Each key is a minimal representative $w$ of the coset $wW_P$.
-Its length is the **codimension** of the corresponding opposite Schubert variety.
-Zero coefficients are omitted, so the empty dictionary represents zero.
-Construct classes with `schubert_class` or by coercing constants into the parent.
-
-See [Chaput, Manivel and Perrin, Section 2.2](https://arxiv.org/abs/math/0607492)
-for the integral basis. Their ordinary Schubert varieties have *dimension* $\ell(w)$.
+An element of the Chow ring of $G/P$, written as a linear combination of opposite Schubert classes.
+The coefficient of $\sigma_w$ in `x` is obtained using `coeff(x, w)`.
+The component of `x` in codimension $k$ is `x[k]`.
 """
 struct SchubertChowRingElem{T} <: RingElem
   ring::SchubertChowRing{T}
@@ -51,27 +42,28 @@ end
 @doc raw"""
     WeylFlagVariety{T} <: Variety
 
-The split flag variety $G/P$ with a Schubert basis over `QQ` or `ZZ`.
-Use `abstract_flag_variety(R, marked)` with a finite root system $R$.
-For tautological bundles in type A, use the dimension-list constructor instead.
+A flag variety $G/P$ specified by a root system and a set of marked vertices of its Dynkin diagram.
+Use `abstract_flag_variety` to construct such a variety.
 """
 struct WeylFlagVariety{T} <: Variety
   ring::SchubertChowRing{T}
   projective_target::Base.RefValue{AbstractVariety}
 end
 
-"""Keep the parent of hyperplane classes stable across calls to `structure_map`."""
+# Repeated calls to structure_map must give the same parent for target classes.
 WeylFlagVariety(A::SchubertChowRing) = WeylFlagVariety(A, Ref{AbstractVariety}())
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ) -> WeylFlagVariety
+    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ)
 
-Return the split flag variety of finite type specified by `R` and the
-**omitted** simple roots `marked` of the standard parabolic.
-Mark all nodes for the full flag variety and none for a point.
-In type A, the marked indices are the proper subspace dimensions.
-The Chow ring has a Schubert basis over `QQ` or `ZZ`.
-See [Flags from root systems](@ref) for multiplication and conventions.
+Return the flag variety $G/P$ associated to the finite root system `R`.
+The entries of `marked` index the simple roots outside the root system of the Levi subgroup of $P$.
+By default all vertices are marked, giving the complete flag variety.
+For the empty list `Int[]` we obtain a point.
+
+The Chow ring has coefficients in `QQ` by default.
+Use `base=ZZ` to work with integral coefficients.
+For the numbering of the vertices see [Flags from root systems](@ref).
 
 # Examples
 ```jldoctest
@@ -104,21 +96,19 @@ function abstract_flag_variety(
 end
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ) -> WeylFlagVariety
+    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ)
 
-Mark the single node `i` of `R`, keeping its numbering and Weyl group.
-This is shorthand for `abstract_flag_variety(R, [i]; base)`.
+Return the flag variety associated to the maximal parabolic subgroup $P_i$.
 """
 abstract_flag_variety(R::RootSystem, i::IntegerUnion; base::Ring=QQ) =
   abstract_flag_variety(R, [i]; base)
 
 @doc raw"""
-    abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n; base=QQ) -> WeylFlagVariety
+    abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n; base=QQ)
 
-Construct the flag of `root_system(family, n)` in OSCAR's standard numbering.
-Here `n` is the Dynkin rank. Pass a single node for a maximal parabolic,
-a vector for a partial flag, or omit `marked` for the full flag.
-Use the root system overload to work with a chosen Weyl group or a product of types.
+Return the flag variety associated to `root_system(family, n)` and the given marked vertices.
+One can specify a single vertex by its index.
+In type $A_n$ the marked vertices give the dimensions of the proper subspaces in a flag in an $(n+1)$-dimensional vector space.
 
 # Examples
 ```jldoctest
@@ -139,12 +129,11 @@ abstract_flag_variety(
 ) = abstract_flag_variety(root_system(family, Int(n)), marked; base)
 
 @doc raw"""
-    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ) -> WeylFlagVariety
+    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ)
 
-Return the variety of Lagrangian $n$-planes in a symplectic space of dimension $2n$.
-Use type $C_n$ with node $n$ marked, so `n >= 2` and the polarization is the
-Plücker class. See [Chaput, Manivel and Perrin, Section 2.1](https://arxiv.org/pdf/math/0607492#page=3).
-For the rank-one case use `abstract_flag_variety(:A, 1)`.
+Return the Lagrangian Grassmannian $\mathrm{LG}(n,2n)$ with its Plücker polarization.
+This is the flag variety $C_n/P_n$ for $n\geq 2$.
+For $n=1$ use `abstract_flag_variety(:A, 1)`.
 
 # Examples
 ```jldoctest
@@ -158,14 +147,12 @@ abstract_lagrangian_grassmannian(n::IntegerUnion; base::Ring=QQ) =
   abstract_flag_variety(:C, n, n; base)
 
 @doc raw"""
-    abstract_spinor_variety(n::IntegerUnion; base=QQ) -> WeylFlagVariety
+    abstract_spinor_variety(n::IntegerUnion; base=QQ)
 
-Return the component $D_n/P_n$ of the variety of maximal isotropic $n$-planes
-in a split quadratic space of dimension $2n$, for `n >= 4`.
-Use `abstract_flag_variety(:D, n, n-1)` for the other component.
-The polarization is the half-spin class. The Plücker class is twice this class.
-See [Chaput, Manivel and Perrin, Section 2.1](https://arxiv.org/pdf/math/0607492#page=3)
-and [the comparison of the two embeddings](https://arxiv.org/pdf/2204.02020#page=18).
+Return the component $D_n/P_n$ of the Grassmannian of maximal isotropic subspaces of a quadratic space of dimension $2n$, for $n\geq 4$.
+The polarization is the half-spin polarization.
+The Plücker class is twice this class.
+For the other component use `abstract_flag_variety(:D, n, n-1)`.
 
 # Examples
 ```jldoctest
@@ -179,11 +166,9 @@ abstract_spinor_variety(n::IntegerUnion; base::Ring=QQ) =
   abstract_flag_variety(:D, n, n; base)
 
 @doc raw"""
-    abstract_freudenthal_variety(; base=QQ) -> WeylFlagVariety
+    abstract_freudenthal_variety(; base=QQ)
 
-Return $E_7/P_7$ with the polarization of its minimal embedding in $\mathbb P^{55}$.
-See [Chaput, Manivel and Perrin, Section 2.3.2](https://arxiv.org/pdf/math/0607492#page=7)
-for the Schubert diagram and the integral presentation.
+Return the Freudenthal variety $E_7/P_7$ with the polarization given by its minimal embedding in $\mathbb P^{55}$, see [CMP08](@cite).
 
 # Examples
 ```jldoctest
@@ -195,23 +180,10 @@ julia> dim(X), degree(X), euler_number(X)
 """
 abstract_freudenthal_variety(; base::Ring=QQ) = abstract_flag_variety(:E, 7, 7; base)
 
-@doc raw"""
-    _is_right_descent(w, i) -> Bool
-
-Test $\ell(ws_i)<\ell(w)$ without allocating the product.
-The first component of OSCAR's `explain_rmul` is true for an insertion (ascent).
-See [Hum90](@cite), Section 1.10, for the parabolic descent criterion.
-"""
 _is_right_descent(w::WeylGroupElem, i::Integer) = !first(Oscar.explain_rmul(w, i))
 
-@doc raw"""
-    _minimal_representative(w, levi) -> WeylGroupElem
-
-Return the unique shortest element of $wW_P$, leaving `w` unchanged.
-Each right descent in `levi` shortens the word by one. The parabolic factorization
-theorem [Hum90](@cite), Section 1.10, makes the final representative independent
-of the order in which descents are removed.
-"""
+# Removing right descents in the Levi gives the unique shortest element of
+# the coset, independently of the order (Humphreys, Section 1.10).
 function _minimal_representative(w::WeylGroupElem, levi::Vector{Int})
   v = deepcopy(w)
   while true
@@ -221,13 +193,7 @@ function _minimal_representative(w::WeylGroupElem, levi::Vector{Int})
   end
 end
 
-@doc raw"""
-    _dual_index(A, w) -> WeylGroupElem
-
-For a minimal index `w`, return $w_0ww_{0,P}$. It is the shortest representative
-of $w_0wW_P$, of complementary length. See
-[Mihalcea, Section 2](https://arxiv.org/abs/math/0501213) for the duality pairing.
-"""
+# For w minimal, w_0 w w_{0,P} is the shortest representative of w_0 w W_P.
 _dual_index(A::SchubertChowRing, w::WeylGroupElem) = A.longest * w * A.levi_longest
 
 ###############################################################################
@@ -262,15 +228,14 @@ base(X::WeylFlagVariety) = base_ring(chow_ring(X))
 @doc raw"""
     dim(X::WeylFlagVariety) -> Int
 
-Return the dimension of `X`, the number of positive roots outside the Levi.
-See [Correa and Grama, Section 2](https://arxiv.org/abs/1709.07956) for the tangent weights.
+Return the dimension of `X`, i.e. the number of positive roots outside the root system of the Levi subgroup.
 """
 dim(X::WeylFlagVariety) = length(chow_ring(X).outside)
 
 @doc raw"""
     root_system(X::WeylFlagVariety) -> RootSystem
 
-Return the original root system of `X`, preserving the input node numbering.
+Return the root system of `X`, with its original numbering of the vertices.
 """
 Oscar.root_system(X::WeylFlagVariety) = chow_ring(X).roots
 
@@ -281,90 +246,69 @@ Return the ambient Weyl group whose elements index Schubert classes on `X`.
 """
 Oscar.weyl_group(X::WeylFlagVariety) = weyl_group(root_system(X))
 
-"""Print the root system and marked nodes of the flag variety `X`."""
 function Base.show(io::IO, X::WeylFlagVariety)
   print(io, "Flag variety of ", root_system(X), " with marked nodes ", chow_ring(X).marked)
 end
 
-"""Print the coefficient ring and underlying flag variety of `A`."""
 function Base.show(io::IO, A::SchubertChowRing)
   print(io, "Schubert Chow ring over ", base_ring(A), " of ", WeylFlagVariety(A))
 end
 
-"""Return the characteristic of the coefficient ring, currently zero."""
 Oscar.characteristic(A::SchubertChowRing) = characteristic(base_ring(A))
 
-"""Return `QQ` for a rational Schubert Chow ring."""
 Oscar.base_ring(::SchubertChowRing{QQFieldElem}) = QQ
 
-"""Return `ZZ` for an integral Schubert Chow ring."""
 Oscar.base_ring(::SchubertChowRing{ZZRingElem}) = ZZ
 
 Oscar.base_ring_type(::Type{SchubertChowRing{T}}) where {T} = parent_type(T)
 Oscar.coefficient_ring(A::SchubertChowRing) = base_ring(A)
 Oscar.coefficient_ring_type(::Type{SchubertChowRing{T}}) where {T} = parent_type(T)
 
-"""Return the Schubert class type with the same coefficient type as the parent."""
 Oscar.elem_type(::Type{SchubertChowRing{T}}) where {T} = SchubertChowRingElem{T}
 
-"""Return the Chow ring type corresponding to a Schubert class type."""
 Oscar.parent_type(::Type{SchubertChowRingElem{T}}) where {T} = SchubertChowRing{T}
 
-"""Return the particular Chow ring containing `x`."""
 parent(x::SchubertChowRingElem) = x.ring
 
-"""Test whether the Schubert support of `x` is empty."""
 Base.iszero(x::SchubertChowRingElem) = isempty(x.terms)
 
-"""Test whether the only term of `x` is the identity class with coefficient one."""
 function Base.isone(x::SchubertChowRingElem)
   length(x.terms) == 1 || return false
   w, c = only(x.terms)
   return isone(w) && isone(c)
 end
 
-"""Hash the sparse coordinates of `x` independently of insertion order."""
 Base.hash(x::SchubertChowRingElem, h::UInt) = hash(x.terms, h)
 
 Base.copy(x::SchubertChowRingElem) = SchubertChowRingElem(parent(x), copy(x.terms))
 
-"""Copy Schubert coordinates and their mutable Weyl keys while retaining the original parent."""
 function Base.deepcopy_internal(x::SchubertChowRingElem, dict::IdDict)
   return SchubertChowRingElem(parent(x), Base.deepcopy_internal(x.terms, dict))
 end
 
-"""Return a fresh zero class with its own coordinate dictionary."""
 (A::SchubertChowRing{T})() where {T} = SchubertChowRingElem(A, _SchubertTerms{T}())
 
-"""Return the empty Schubert sum in `A`."""
 zero(A::SchubertChowRing) = A()
 
-"""Return the fundamental class, indexed by the Weyl group identity."""
 one(A::SchubertChowRing) = A(1)
 
-"""Coerce a scalar into the coefficient ring and place it at the identity index."""
 function (A::SchubertChowRing)(x::RationalUnion)
   c = base_ring(A)(x)
   iszero(c) && return zero(A)
   return SchubertChowRingElem(A, Dict(one(weyl_group(A.roots)) => c))
 end
 
-"""Return the input class unchanged, requiring that it belongs to this Chow ring."""
 function (A::SchubertChowRing)(x::SchubertChowRingElem)
   @req parent(x) === A "Incompatible Chow rings"
   return x
 end
 
-@doc raw"""
-Promote a scalar and a Schubert class to the class type. Coercion into the base ring must succeed.
-"""
 function AbstractAlgebra.promote_rule(
   ::Type{S}, ::Type{T}
 ) where {S<:SchubertChowRingElem,T<:Union{Integer,ZZRingElem,QQFieldElem}}
   return S
 end
 
-"""Print nonzero terms by increasing codimension and then by canonical reduced word."""
 function Base.show(io::IO, x::SchubertChowRingElem)
   iszero(x) && return print(io, "0")
   indices = sort!(collect(keys(x.terms)); by=w -> (length(w), word(w)))
@@ -389,24 +333,16 @@ end
 # Schubert classes and grading
 ###############################################################################
 
-@doc raw"""
-    _is_minimal(A, w) -> Bool
-
-Test the parabolic descent criterion for an element of the ambient Weyl group.
-A minimal representative has no right descent among the Levi generators
-[Hum90](@cite), Section 1.10.
-"""
 _is_minimal(A::SchubertChowRing, w::WeylGroupElem) =
   !any(i -> _is_right_descent(w, i), A.levi)
 
 @doc raw"""
     schubert_class(X::WeylFlagVariety, w::WeylGroupElem)
 
-Return the opposite Schubert class indexed by a minimal right coset
-representative in `weyl_group(X)` or by a reduced word for it.
-The class has codimension `length(w)`. The empty word represents the unit.
-A nonreduced word or a right descent at an unmarked node raises `ArgumentError`.
-A vector records simple reflections in product order, even when `X` is a Grassmannian.
+Return the class $\sigma_w$ of the opposite Schubert variety $\overline{B^-wP/P}$.
+The element $w$ of `weyl_group(X)` must have minimal length in its coset $wW_P$.
+Its length is the codimension of the Schubert variety.
+One can also specify $w$ by a reduced word.
 
 # Examples
 ```jldoctest
@@ -421,7 +357,7 @@ true
 function schubert_class(X::WeylFlagVariety, w::WeylGroupElem)
   A = chow_ring(X)
   @req parent(w) === weyl_group(X) "Use the Weyl group of X"
-  @req _is_minimal(A, w) "Expected a minimal right coset representative"
+  @req _is_minimal(A, w) "Expected a representative of minimal length in its coset"
   # Weyl group elements support rmul!. Never retain a caller-owned dictionary key.
   return SchubertChowRingElem(A, Dict(deepcopy(w) => one(base(X))))
 end
@@ -429,7 +365,9 @@ end
 @doc raw"""
     schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:IntegerUnion})
 
-Construct a Schubert class from a reduced word, including the `UInt8` vectors returned by `word`.
+Return the Schubert class indexed by the reduced word `letters`.
+For instance, `[1, 2]` stands for $s_1s_2$.
+The empty word gives the fundamental class.
 """
 function schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:IntegerUnion})
   w = weyl_group(X)(collect(Int, letters))
@@ -472,13 +410,10 @@ end
 
 Oscar.is_constant(x::SchubertChowRingElem) = all(isone, keys(x.terms))
 
-"""Return `true` for the codimension grading."""
 Oscar.is_graded(::SchubertChowRing) = true
 
-"""Return `true` since the grading group has one free generator."""
 Oscar.is_z_graded(::SchubertChowRing) = true
 
-"""Return the copy of the infinite cyclic group used for the grading of `A`."""
 Oscar.grading_group(A::SchubertChowRing) = A.grading
 
 @doc raw"""
@@ -547,10 +482,16 @@ function Oscar.homogeneous_components(x::SchubertChowRingElem)
   return Dict{FinGenAbGroupElem,typeof(x)}(G([k]) => v for (k, v) in parts)
 end
 
+@doc raw"""
+    getindex(x::SchubertChowRingElem, k::IntegerUnion)
+
+Return the component of `x` in codimension $k$.
+Thus `x[k]` is short for `homogeneous_component(x, k)`.
+A range of codimensions gives a vector of components, including zero components.
+"""
 Base.getindex(x::SchubertChowRingElem, k::IntegerUnion) = homogeneous_component(x, k)
 Base.getindex(x::SchubertChowRingElem, g::FinGenAbGroupElem) = homogeneous_component(x, g)
 
-"""Return the components `x[k]` for `k` in the range `r`, including zero components."""
 Base.getindex(x::SchubertChowRingElem, r::AbstractUnitRange) = [x[k] for k in r]
 
 ###############################################################################
@@ -560,9 +501,7 @@ Base.getindex(x::SchubertChowRingElem, r::AbstractUnitRange) = [x[k] for k in r]
 @doc raw"""
     integral(x::SchubertChowRingElem)
 
-Return the coefficient of the point class in `x`. Components below top degree
-contribute zero. This normalization follows from Schubert duality
-[Mihalcea, Section 2](https://arxiv.org/abs/math/0501213).
+Return the integral of `x`, i.e. the coefficient of the class of a point in `x`.
 
 # Examples
 ```jldoctest
@@ -577,7 +516,6 @@ function integral(x::SchubertChowRingElem)
   return get(() -> zero(base_ring(A)), x.terms, A.top)
 end
 
-"""Convert the marked coefficients of a weight to a divisor in the Schubert basis."""
 function _divisor_class(X::WeylFlagVariety, weight::WeightLatticeElem)
   D = zero(chow_ring(X))
   for i in chow_ring(X).marked
@@ -588,7 +526,6 @@ function _divisor_class(X::WeylFlagVariety, weight::WeightLatticeElem)
   return D
 end
 
-"""Return the sum of the marked fundamental weights in the ambient weight lattice."""
 function _polarization_weight(X::WeylFlagVariety)
   R = root_system(X)
   labels = zeros(Int, rank(R))
@@ -599,20 +536,16 @@ end
 @doc raw"""
     polarization(X::WeylFlagVariety) -> SchubertChowRingElem
 
-Return the divisor of the sum of the marked fundamental weights.
-For one marked node this is the ample generator of the Picard group.
-For a point it is zero. See [Correa and Grama, Section 2](https://arxiv.org/abs/1709.07956)
-for the fundamental line bundles.
+Return the sum of the Schubert divisors corresponding to the marked vertices.
+If there is just one marked vertex this is the ample generator of the Picard group.
 """
 polarization(X::WeylFlagVariety) = _divisor_class(X, _polarization_weight(X))
 
 @doc raw"""
     canonical_class(X::WeylFlagVariety) -> SchubertChowRingElem
 
-Return the first Chern class of the canonical bundle.
-Its weight is the negative sum of the positive roots outside the Levi.
-Convert the sum to fundamental weights *before* extracting the marked coefficients.
-See [Correa and Grama, Proposition 2.6](https://arxiv.org/pdf/1709.07956#page=5).
+Return the first Chern class of the canonical bundle of `X`.
+The corresponding weight is minus the sum of the positive roots outside the root system of the Levi subgroup.
 
 # Examples
 ```jldoctest
@@ -630,18 +563,9 @@ function canonical_class(X::WeylFlagVariety)
   return _divisor_class(X, -WeightLatticeElem(total))
 end
 
-@doc raw"""
-    _divisor_degree(x::SchubertChowRingElem)
-
-Compute the top self-intersection of a divisor, including the zero divisor.
-For an ample weight $\lambda$, Borel–Weil identifies the Hilbert function with the
-dimension of the representation of highest weight $m\lambda$.
-See [Qureshi and Szendrői, Section 3.1](https://arxiv.org/abs/1008.1947).
-In Weyl's dimension formula [Hum72](@cite), Section 24, Levi coroots give constant
-factors. Multiply the leading coefficient by $d!$ in dimension $d$.
-Both sides are polynomial in the marked coordinates, so the equality also holds
-for non-ample divisors. Only the final result is coerced back to the base ring.
-"""
+# For an ample weight, multiply the leading coefficient of the Weyl dimension
+# polynomial by d! to get the degree. The Levi factors are constant. Both sides
+# are polynomial in the marked coordinates, so the formula holds for all divisors.
 function _divisor_degree(x::SchubertChowRingElem)
   A = parent(x)
   d = QQ(factorial(ZZ(length(A.top))))
@@ -655,20 +579,13 @@ end
 @doc raw"""
     degree(X::WeylFlagVariety)
 
-Return the top self-intersection of `polarization(X)`, computed directly from
-the positive coroots. This does not enumerate the Schubert basis.
-See [Algorithms and practical limits](@ref) for the formula.
+Return the degree of `X` with respect to `polarization(X)`.
+This is computed using the Weyl dimension formula [Hum72](@cite), Section 24.
 """
 degree(X::WeylFlagVariety) = _divisor_degree(polarization(X))
 
-@doc raw"""
-    _height_product(f, X)
-
-Compute the product of $f(h+1)/f(h)$ over positive roots of height $h$
-outside the Levi. Collect equal factors before multiplying so that only
-uncancelled powers occur in the exact division.
-See [Akyıldız and Carrell, equation (1)](https://arxiv.org/pdf/1009.2895#page=1).
-"""
+# Cancel equal factors in the product of f(h+1)/f(h) before dividing.
+# Only the roots outside the Levi occur in the quotient of Poincaré polynomials.
 function _height_product(f, X::WeylFlagVariety)
   A = chow_ring(X)
   exponents = zeros(Int, number_of_positive_roots(A.roots) + 1)
@@ -691,14 +608,10 @@ end
 @doc raw"""
     betti_numbers(X::WeylFlagVariety) -> Vector{ZZRingElem}
 
-Return the graded dimensions of the Chow ring over `QQ`, or its graded ranks over `ZZ`.
-Entry `k+1` is `length(basis(X, k))` for `0 <= k <= dim(X)`.
-It counts minimal coset representatives of length $k$ without enumerating them.
-For complex flags it equals the topological Betti number $b_{2k}$.
-The odd Betti numbers vanish and are omitted. See [Ful98](@cite), Example 19.1.11.
-
-Cancel the Levi factors in the [Kostant–Macdonald height product](https://sites.math.washington.edu/~billey/japan/references/akyildiz.carrell.pdf)
-and perform a single exact polynomial division. Individual factors need not be polynomials.
+Return the ranks of the Chow groups of `X`, in order of increasing codimension.
+The entry at position $k+1$ is the Betti number $b_{2k}(X)$.
+All odd Betti numbers vanish.
+We use the product formula for the Poincaré polynomial [AC12](@cite).
 
 # Examples
 ```jldoctest
@@ -720,10 +633,8 @@ end
 @doc raw"""
     euler_number(X::WeylFlagVariety) -> ZZRingElem
 
-Return the Euler characteristic. Every Schubert cell is an affine space,
-so each contributes one. At $t=1$ the factor $(1-t^{h+1})/(1-t^h)$
-of the Poincaré polynomial has limit $(h+1)/h$.
-See [Chaput, Manivel and Perrin, Section 2.2](https://arxiv.org/abs/math/0607492).
+Return the topological Euler characteristic of `X`.
+It is equal to the number of Schubert cells, i.e. the index of $W_P$ in $W$.
 """
 euler_number(X::WeylFlagVariety) = _height_product(ZZ, X)
 
@@ -731,15 +642,8 @@ euler_number(X::WeylFlagVariety) = _height_product(ZZ, X)
 # Bruhat order and bases
 ###############################################################################
 
-@doc raw"""
-    _covers(A, w)
-
-Return pairs `(v, a)` for the covers $v=ws_{\beta_a}$ of a minimal index $w$
-in the parabolic Bruhat order. Here `a` indexes a positive root outside the Levi.
-In Chevalley's formula its coroot gives the multiplicities for all divisor classes
-[Mihalcea, Proposition 4.1](https://arxiv.org/pdf/math/0501213#page=8).
-Treat the returned vector and its Weyl elements as read-only. They are cached in `A`.
-"""
+# For the cover w < w*s_a, Chevalley multiplicities are the coefficients of
+# the coroot indexed by a. The cached Weyl elements must never be mutated.
 function _covers(A::SchubertChowRing, w::WeylGroupElem)
   return get!(A.covers, w) do
     edges = Tuple{WeylGroupElem,Int}[]
@@ -756,13 +660,6 @@ function _covers(A::SchubertChowRing, w::WeylGroupElem)
   end
 end
 
-@doc raw"""
-    _next_level(A, level) -> Set{WeylGroupElem}
-
-Advance one step from a set of minimal indices of equal length.
-Different saturated chains can end at the same vertex. Keep that vertex once,
-irrespective of the Chevalley multiplicities.
-"""
 _next_level(A::SchubertChowRing, level) =
   Set{WeylGroupElem}(v for w in level for (v, _) in _covers(A, w))
 
@@ -779,14 +676,6 @@ function _next_weak_level(A::SchubertChowRing, level)
   return next
 end
 
-@doc raw"""
-    _schubert_indices(X, k) -> Vector{WeylGroupElem}
-
-List the minimal representatives of length `k` in canonical word order.
-Use the graded parabolic Bruhat order to reach the nearer end of the interval
-and `_dual_index` to exchange complementary lengths. See
-[Mihalcea, Sections 2, 7 and 10](https://arxiv.org/abs/math/0501213).
-"""
 function _schubert_indices(X::WeylFlagVariety, k::IntegerUnion)
   @req 0 <= k <= dim(X) "Codimension out of range"
   k = Int(k)
@@ -799,13 +688,6 @@ function _schubert_indices(X::WeylFlagVariety, k::IntegerUnion)
   return sort!(indices; by=word)
 end
 
-@doc raw"""
-    _schubert_indices(X) -> Vector{Vector{WeylGroupElem}}
-
-Enumerate the lower half of the Bruhat order once and obtain the upper half
-by Poincaré duality. Sort each level independently, since duality need not
-preserve canonical word order. See [Mihalcea, Section 2](https://arxiv.org/abs/math/0501213).
-"""
 function _schubert_indices(X::WeylFlagVariety)
   A = chow_ring(X)
   d = dim(X)
@@ -824,9 +706,8 @@ end
 @doc raw"""
     schubert_classes(X::WeylFlagVariety, k::IntegerUnion)
 
-Return the Schubert basis in codimension `k`, ordered lexicographically by
-canonical reduced word. Require `0 <= k <= dim(X)`. For high codimensions,
-enumerate in complementary codimension and take duals.
+Return the Schubert classes of codimension $k$, for $0\leq k\leq\dim X$.
+They are ordered lexicographically by their canonical reduced words.
 """
 schubert_classes(X::WeylFlagVariety, k::IntegerUnion) =
   [schubert_class(X, w) for w in _schubert_indices(X, k)]
@@ -856,9 +737,8 @@ basis(X::WeylFlagVariety) = schubert_classes(X)
 @doc raw"""
     dual_basis(X::WeylFlagVariety, k::IntegerUnion)
 
-Return the classes in codimension `dim(X)-k` dual to `basis(X, k)`, in matching order.
-The dual index of $w$ is $w_0ww_{0,P}$ by
-[Mihalcea, Section 2](https://arxiv.org/abs/math/0501213).
+Return the basis in codimension $\dim X-k$ dual to `basis(X, k)` with respect to the intersection pairing.
+The class dual to $\sigma_w$ is $\sigma_{w_0ww_{0,P}}$, see [Mih07](@cite).
 
 # Examples
 ```jldoctest
@@ -887,9 +767,8 @@ end
 @doc raw"""
     intersection_matrix(X::WeylFlagVariety)
 
-Return the matrix of the integration pairing in the concatenated Schubert basis.
-Each row has a single one in the column of its [Poincaré dual](https://arxiv.org/abs/math/0501213).
-The dense matrix requires quadratic storage in the number of cells.
+Return the matrix of the intersection pairing with respect to the concatenation of the bases in `basis(X)`.
+It is the permutation matrix of Poincaré duality.
 """
 function intersection_matrix(X::WeylFlagVariety)
   indices = reduce(vcat, _schubert_indices(X))
@@ -905,17 +784,10 @@ end
 # Arithmetic in the Schubert basis
 ###############################################################################
 
-"""Compare the parents by identity and the nonzero Schubert coefficients by value."""
 ==(x::SchubertChowRingElem, y::SchubertChowRingElem) =
   parent(x) === parent(y) && x.terms == y.terms
 
-@doc raw"""
-    _add_term!(terms, w, c)
-
-Accumulate `c` at `w` in the sparse dictionary `terms` and return it.
-Delete the entry on cancellation. The caller must supply a minimal index
-which will not subsequently be mutated, and a coefficient in the base ring.
-"""
+# Only insert Weyl elements that will no longer be mutated.
 function _add_term!(terms::_SchubertTerms{T}, w::WeylGroupElem, c::T) where {T}
   old = get(terms, w, nothing)
   s = isnothing(old) ? c : old + c
@@ -927,7 +799,6 @@ function _add_term!(terms::_SchubertTerms{T}, w::WeylGroupElem, c::T) where {T}
   return terms
 end
 
-"""Add two classes of the same flag, removing terms that cancel."""
 function +(x::SchubertChowRingElem, y::SchubertChowRingElem)
   @req parent(x) === parent(y) "Incompatible Chow rings"
   terms = copy(x.terms)
@@ -937,14 +808,12 @@ function +(x::SchubertChowRingElem, y::SchubertChowRingElem)
   return SchubertChowRingElem(parent(x), terms)
 end
 
-"""Negate the coefficients of `x` in a fresh dictionary."""
 function -(x::SchubertChowRingElem)
   terms = copy(x.terms)
   map!(-, values(terms))
   return SchubertChowRingElem(parent(x), terms)
 end
 
-"""Subtract classes belonging to the same parent."""
 -(x::SchubertChowRingElem, y::SchubertChowRingElem) = x + (-y)
 
 ###############################################################################
@@ -1037,11 +906,20 @@ end
 @doc raw"""
     divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check=true)
 
-Return a class `q` such that `q*y == x`, or throw an error if no such class
-exists or `y` is zero. Division by a scalar is coefficientwise.
-If `y` has zero constant coefficient, the quotient need not be unique.
-In this case solving for a quotient can require a dense matrix on the
-Schubert basis and is only practical for small flags.
+Return a class `q` such that `q*y == x`.
+An error is raised if `y` is zero or no such class exists.
+For a zero divisor the quotient need not be unique.
+In this case finding a quotient can require solving a dense linear system in the Schubert basis.
+
+# Examples
+```jldoctest
+julia> X = abstract_lagrangian_grassmannian(3; base=ZZ);
+
+julia> h = polarization(X);
+
+julia> divexact(h^2, 2) == only(basis(X, 2))
+true
+```
 """
 function Oscar.divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check::Bool=true)
   iszero(y) && throw(DivideError())
@@ -1050,17 +928,9 @@ function Oscar.divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check:
   return q
 end
 
-@doc raw"""
-    _fixed_point(C, w)
-
-Return the simple roots evaluated at the translate by $w$ of minus the sum of
-fundamental coweights, and the inversion heights in word order.
-The minus sign converts dual fibre weights to fibre weights.
-For each letter $i$, apply $s_i(\alpha_j)=\alpha_j-C_{ij}\alpha_i$.
-Just before this reflection, $-q_i$ is the height of the next inversion root.
-These evaluations fit in machine integers since they are signed root heights.
-See [Tymoczko, Definition 2.1](https://arxiv.org/abs/1309.0254).
-"""
+# Start at minus the sum of the fundamental coweights to pass from the dual
+# fibre to the fibre. Just before reflecting in i, -q[i] is the height of
+# the next inversion root. All entries of q are signed root heights.
 function _fixed_point(C, w::WeylGroupElem)
   q = fill(-1, size(C, 1))
   heights = sizehint!(Int[], length(w))
@@ -1074,15 +944,8 @@ function _fixed_point(C, w::WeylGroupElem)
   return q, heights
 end
 
-@doc raw"""
-    _left_ascents(X, k)
-
-Enumerate minimal indices through length $k$ in breadth-first order.
-For each letter $i$, record the pairs of positions for $u\to s_i u$
-where the length increases by one. Every suffix of a reduced word for a
-minimal index is minimal, so these edges reach the entire parabolic quotient
-through this level [Hum90](@cite), Section 1.10.
-"""
+# Record the edges u -> s_i*u by letter, in order of increasing length.
+# Every suffix of a reduced word for a minimal representative is minimal.
 function _left_ascents(X::WeylFlagVariety, k::Int)
   W = weyl_group(X)
   indices = [one(W)]
@@ -1104,15 +967,9 @@ function _left_ascents(X::WeylFlagVariety, k::Int)
   return indices, edges
 end
 
-@doc raw"""
-    _restriction_column(w, heights, edges, n)
-
-Compute all $n$ Schubert restrictions at $w$ together by Billey's formula
-[Tymoczko, Section 2](https://arxiv.org/abs/1309.0254).
-Read the word backwards so only minimal suffixes are needed. Each letter
-can be omitted or prepended along a left ascent, multiplying by its inversion
-height. For a fixed letter no target is a source, so updates are independent.
-"""
+# Read the word backwards in Billey’s formula (Bil99). A letter is either
+# omitted or prepended along a left ascent. For a fixed letter no target is
+# a source, so we can update the vector in place.
 function _restriction_column(w, heights, edges, n)
   r = [ZZ(0) for _ in 1:n]
   r[1] = 1
@@ -1126,36 +983,19 @@ function _restriction_column(w, heights, edges, n)
   return r
 end
 
-@doc raw"""
-    _RestrictionColumn
-
-Data shared by all restrictions at one nonidentity fixed point $w$.
-Store the prefix obtained by removing the last letter, its corresponding
-inversion root height and the values computed so far, indexed by $u$.
-See `_restriction!` for the recurrence.
-"""
+# Cache restrictions only for the duration of a computation.
 struct _RestrictionColumn
   prefix::WeylGroupElem
   height::ZZRingElem
   values::_SchubertTerms{ZZRingElem}
 end
 
-"""Restriction columns shared by the products in one multiplication or change of generators."""
 const _RestrictionCache = Dict{WeylGroupElem,_RestrictionColumn}
 
-@doc raw"""
-    _restriction!(cache, u, w) -> ZZRingElem
-
-Evaluate the equivariant restriction of $\sigma_u$ at $w$ with every simple
-root set to one. Memoize only pairs in the support $u\leq w$.
-For $w=w's_i$, subwords omitting the final letter contribute $r_u(w')$.
-If $i$ is a right descent of $u$, the others contribute $\operatorname{ht}(w'\alpha_i)r_{us_i}(w')$ in left-action notation.
-OSCAR uses a right action, so the code applies the inverse prefix.
-Prefixes need not be minimal in their parabolic cosets.
-
-See [Tymoczko, Definition 2.1 and Propositions 2–6](https://arxiv.org/abs/1309.0254)
-for Billey's formula, triangular support and reduced-word independence.
-"""
+# Billey’s formula (Bil99), separating subwords according to whether they
+# use the last letter. The weight of that letter is the height of the next
+# inversion root. OSCAR uses a right action, hence the inverse prefix.
+# Prefixes need not be minimal representatives.
 function _restriction!(cache, u::WeylGroupElem, w::WeylGroupElem)::ZZRingElem
   isone(u) && return ZZ(1)
   length(u) >= length(w) && u != w && return ZZ(0)
@@ -1178,15 +1018,7 @@ function _restriction!(cache, u::WeylGroupElem, w::WeylGroupElem)::ZZRingElem
   return r
 end
 
-@doc raw"""
-    _multiply_basis!(z, u, v, c, cache) -> Nothing
-
-Add $c\sigma_u\sigma_v$ to the fresh accumulator `z`.
-Order the factors by length to identify scalars and divisors first.
-Use Chevalley for divisors, duality in complementary degree and triangular
-elimination otherwise. Both indices must be minimal for `parent(z)`.
-See [Mihalcea, Section 2 and Proposition 4.1](https://arxiv.org/abs/math/0501213).
-"""
+# Use Chevalley for divisors and Poincaré duality in complementary degree.
 function _multiply_basis!(
   z::SchubertChowRingElem, u::WeylGroupElem, v::WeylGroupElem, c, cache
 )
@@ -1212,23 +1044,10 @@ function _multiply_basis!(
   return nothing
 end
 
-@doc raw"""
-    _localization_product!(z, u, v, c, cache) -> Nothing
-
-Accumulate $c\sigma_u\sigma_v$ for minimal indices with $\ell(u)\leq\ell(v)$.
-Walk upward from $v$ and solve the restriction equations in increasing length.
-The diagonal is a product of positive heights, so it remains nonzero.
-Division is exact because each quotient is the evaluation of an integral
-equivariant structure polynomial [Mihalcea, Section 4](https://arxiv.org/pdf/math/0501213#page=7).
-Keep all lower-length coefficients until the last level.
-Only at length $\ell(u)+\ell(v)$ are the coefficients constant and thus
-unchanged by specialization. Only these enter `z`.
-
-This is triangular elimination applied to the restrictions in
-[Tymoczko, Sections 2–3](https://arxiv.org/abs/1309.0254).
-Only restrictions are shared across pairs of terms in one multiplication.
-The lower coefficients depend on the pair $(u,v)$.
-"""
+# Eliminate along common upper bounds in Bruhat order. The diagonal is a
+# product of positive root heights. At length d the equivariant coefficients
+# have degree zero and give the ordinary product. Keep lower coefficients
+# for this pair only, and share the restrictions across pairs.
 function _localization_product!(
   z::SchubertChowRingElem, u::WeylGroupElem, v::WeylGroupElem, c, cache
 )
@@ -1260,14 +1079,11 @@ function _localization_product!(
   return nothing
 end
 
-@doc raw"""
-Multiply by bilinear extension of the Schubert products described in [Algorithms and practical limits](@ref).
-"""
 *(x::SchubertChowRingElem, y::SchubertChowRingElem) =
   _schubert_product(x, y, _RestrictionCache())
 
 # In complementary codimensions the intersection matrix is a permutation
-# matrix. Look up only the Poincare duals of the smaller support.
+# matrix. Look up only the Poincaré duals of the smaller support.
 function _intersection_product(x::SchubertChowRingElem, y::SchubertChowRingElem)
   A = parent(x)
   if length(x.terms) > length(y.terms)
@@ -1355,11 +1171,6 @@ function _sparse_schubert_product(x, y, cache)
   return z
 end
 
-@doc raw"""
-Compute an integral power in the Chow ring. Negative powers require a unit.
-For divisors use Chevalley steps below the top and the Weyl dimension formula at the top.
-For general classes use binary powering. See [Algorithms and practical limits](@ref).
-"""
 function ^(x::SchubertChowRingElem, n::Integer)
   n < 0 && return inv(x)^(-ZZ(n))
   iszero(n) && return one(parent(x))

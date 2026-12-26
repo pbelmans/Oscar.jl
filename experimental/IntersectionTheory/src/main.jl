@@ -3718,13 +3718,13 @@ end
 @doc raw"""
     abstract_cayley_plane(; base=QQ, presentation=:schubert)
 
-Return the Cayley plane $E_6/P_1$. The default is its Schubert model,
-including the minimal embedding in projective dimension 26.
-Use `presentation=:polynomial` for the `AbstractVariety` interface with
-generators $H,\sigma'_4,\sigma_8,p$ of [IM05](@cite), Section 5.
-The polynomial presentation is obtained by changing coordinates on the
-same Schubert ring. Coefficient extensions of `QQ` select this presentation
-automatically.
+Return the Cayley plane $E_6/P_1$ with its minimal embedding in $\mathbb P^{26}$.
+
+For `base=QQ` and `base=ZZ` the default is to work in the Schubert basis.
+With `presentation=:polynomial` we obtain an `AbstractVariety`
+with generators $H,\sigma'_4,\sigma_8,p$ as in [IM05](@cite), Section 5.
+This presentation is available over fields of characteristic zero
+and is the default for extensions of `QQ`.
 
 # Examples
 ```jldoctest
