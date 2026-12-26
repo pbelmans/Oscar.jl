@@ -1,21 +1,19 @@
 # Bundles and embeddings of flags
 
-Use a [flag from a root system](@ref "Flags from root systems") to calculate
-with homogeneous bundles, or start with a vector bundle over an
-`AbstractVariety` to construct a family of isotropic flags.
-The first construction uses Schubert classes. The second uses Chern generators over the base.
+We discuss two constructions involving flag varieties.
+First we explain how to work with homogeneous vector bundles on $G/P$.
+We then consider the relative version of an isotropic flag variety,
+associated to a vector bundle endowed with a nondegenerate alternating or symmetric form.
 
 ## Homogeneous bundles
 
 ### Counting lines on a cubic surface
 
-A cubic polynomial on a four-dimensional vector space restricts to a binary
-cubic on each plane. It vanishes identically on the plane precisely when the
-corresponding line lies on the cubic surface.
-On $X=\mathrm{Gr}(2,4)$ this gives a section of $\operatorname{Sym}^3 S^\vee$,
-where $S$ is the rank-two tautological bundle.
-Its rank is four, the dimension of $X$. The top Chern class counts the lines
-on a general cubic surface [EH16](@cite).
+Let $S$ be the tautological subbundle on $X=\mathrm{Gr}(2,4)$.
+A cubic form in four variables defines a section of $\operatorname{Sym}^3 S^\vee$.
+Its zero locus parametrizes the lines on the corresponding cubic surface in $\mathbb P^3$.
+As $\operatorname{Sym}^3 S^\vee$ has rank $4=\dim X$,
+we can count the lines on a general cubic surface by integrating its top Chern class, see [EH16](@cite).
 
 ```jldoctest
 julia> X = abstract_flag_variety(:A, 3, 2; base=ZZ);
@@ -31,26 +29,37 @@ julia> det(U) == OO(X, 1)
 true
 ```
 
-The input is the highest weight of the **dual fibre** in fundamental-weight coordinates.
-Thus $U=S^\vee$ and the label at node 2 twists by the Plücker line.
-Only labels on unmarked nodes must be nonnegative. For example,
-`homogeneous_bundle(X, [1,-1,0])` is `U * OO(X,-1)`.
-OSCAR applies the Demazure operators for a reduced word of the longest
-Levi element [Dem74](@cite). Keeping the ambient weight lattice records
-the central character as well as the semisimple part.
+To specify a homogeneous bundle we give the highest weight of the **dual** of its fibre at $eP$,
+in the basis of fundamental weights of $G$.
+Only the coefficients at the unmarked vertices have to be nonnegative.
+In the example above `U` is $S^\vee$.
+Changing the second coefficient amounts to twisting by a power of the Plücker line bundle.
+For instance, `homogeneous_bundle(X, [1, -1, 0])` gives `U * OO(X, -1)`.
 
-The objects represent equivariant K-classes. Equality compares characters.
-This retains more information than equality of ordinary Chern characters.
-It forgets extension data. A nontrivial action of the unipotent radical
-can be replaced in K-theory by the associated graded representation.
+As for [abstract bundles](@ref "Abstract bundles"), we can take formal differences of bundles.
+Here we work in the equivariant Grothendieck ring $\mathrm K_G^0(G/P)$.
+Two homogeneous bundles define the same class if and only if their fibres have the same character.
+In particular, an extension and the direct sum of its subquotients define the same class.
+
+For instance, on $\mathbb P^1$ the tautological sequence gives $[\mathcal O(-1)]+[\mathcal O(1)]=2[\mathcal O]$ in the ordinary Grothendieck ring.
+Equivariantly the middle term is the trivial bundle with fibre the standard representation of $\mathrm{SL}_2$.
+We see the difference if we compare the classes before and after taking the ordinary Chern character.
+
+```jldoctest
+julia> X = abstract_flag_variety(:A, 1);
+
+julia> F = OO(X, -1) + OO(X, 1); G = 2*OO(X);
+
+julia> F == G, chern_character(F) == chern_character(G)
+(false, true)
+```
 
 ### An exceptional collection on the Cayley plane
 
-The Levi of $E_6/P_1$ has semisimple type $D_5$.
-Its vector representation gives the rank-ten bundle $S$ of
-[Faenzi and Manivel, main theorem](https://arxiv.org/pdf/1201.6327#page=2).
-The form on $S$ takes values in $\mathcal O(1)$.
-Removing this summand from the symmetric square gives $S_2$.
+The semisimple part of the Levi subgroup of $P_1$ in $E_6$ is of type $D_5$.
+Its vector representation gives rise to the homogeneous bundle $S$ of rank $10$ on the Cayley plane considered in [FM15](@cite).
+It carries a nondegenerate quadratic form with values in $\mathcal O(1)$.
+We denote the kernel of the resulting morphism $\operatorname{Sym}^2 S\to\mathcal O(1)$ by $S_2$.
 
 ```jldoctest cayley_collection
 julia> X = abstract_cayley_plane();
@@ -66,12 +75,10 @@ julia> dual(S) == S*OO(X, -1) && symmetric_power(S, 2) == S2 + OO(X, 1)
 true
 ```
 
-The collection consists of three twists of a block of length three,
-followed by nine twists of its last two terms.
-For an exceptional collection, the Euler pairing matrix is upper triangular
-with ones on the diagonal. We can check this numerical consequence for
-all 27 objects. This test alone cannot establish the vanishing of individual
-Ext groups or fullness of the collection.
+Faenzi and Manivel construct a full exceptional collection of length $27$ using these bundles.
+We check that the matrix of the Euler pairing is upper triangular with diagonal entries equal to $1$.
+This is a necessary condition for exceptionality.
+It does not imply the vanishing of the individual Ext groups.
 
 ```jldoctest cayley_collection
 julia> A = [dual(S2), dual(S), OO(X)]; C = A[2:end];
@@ -87,16 +94,15 @@ true
 
 ## Tangent bundles and Chern numbers
 
-The tangent representation at the origin is $\mathfrak g/\mathfrak p$.
-Its dual weights are the positive roots outside the Levi.
-Individual roots need only define line bundles on the **full** flag.
-The symmetric characteristic classes descend to the partial flag.
-See [Kotschick and Terzić, Lemma 2](https://arxiv.org/pdf/0709.3026#page=5)
-for the Borel–Hirzebruch formula.
+The tangent space at $eP$ is the $P$-representation $\mathfrak g/\mathfrak p$.
+The weights of its dual are the positive roots outside the root system of the Levi subgroup.
+After pullback to $G/B$ we can use the corresponding line bundles to compute Chern classes,
+see [KT09](@cite).
 
-For a Lagrangian subspace, a first-order deformation is a map to its dual.
-Differentiating isotropy says the map is symmetric.
-For a maximal subspace in an even-dimensional quadratic space the map is skew-symmetric.
+For example, let $S$ be the tautological subbundle on the Lagrangian Grassmannian.
+The tangent bundle is $\operatorname{Sym}^2 S^\vee$.
+For a connected component of the Grassmannian of maximal isotropic subspaces of a quadratic space of even dimension
+we obtain $\bigwedge^2 S^\vee$ instead.
 
 ```jldoctest
 julia> L = abstract_lagrangian_grassmannian(3);
@@ -122,53 +128,23 @@ julia> chern_number(L, [2, 1, 1, 1, 1]), length(chern_numbers(L))
 
 ### Choosing a computation
 
-| Goal | Method | Work required |
-|:--|:--|:--|
-| One low Chern class | `chern_class(F, k)` | Bruhat levels through $k$, with lower classes cached on $F$ |
-| All Chern classes | `total_chern_class(F)` | A single triangular solve through the rank or dimension |
-| One Chern number | `chern_number(X, parts)` | Usually one pass through the fixed points |
-| All Chern numbers | `chern_numbers(X)` | One shared pass, with one result per partition of the dimension |
-| The index of a homogeneous bundle | `euler_characteristic(F)` | Weyl dimension polynomial on its weights |
+To compute a single Chern class $c_k(F)$ we only need Schubert classes of codimension at most $k$.
+The lower Chern classes computed along the way are stored on `F`.
+To compute a Chern number we can apply Bott's residue formula [EG98](@cite) directly.
+The function `chern_numbers` computes the contributions to all the Chern numbers at a fixed point in one go.
 
-For a class, evaluate the Chern series on the fixed points and eliminate
-lower terms as in [Algorithms and practical limits](@ref).
-At each fixed point we need a whole column of Schubert restrictions.
-Read its reduced word from right to left, accumulating the contributions
-of all reduced subwords in [Billey’s formula](https://arxiv.org/abs/1309.0254).
-Every suffix of a minimal representative is minimal, so we can discard
-nonminimal indices immediately. Each column is discarded after use.
-
-For a number, [Bott's residue formula](https://arxiv.org/pdf/alg-geom/9508001#page=10)
-allows us to divide by the product of tangent weights and sum.
-The polarization's Weyl orbit indexes the fixed points.
-We evaluate at the negative sum of fundamental coweights, which pairs
-nontrivially with every root. Up to sign, each tangent weight at a fixed
-point then evaluates to the height of a positive root. The product of
-all positive root heights is a common denominator for every summand.
-We accumulate integer numerators and perform one final exact division per Chern number.
-Chern classes work over `ZZ` and `QQ`. Chern characters and Todd classes require `QQ`.
-
-For dimension $d$, the numbers $\int c_d$, $\int c_1^d$ and $\int c_1 c_{d-1}$
-avoid enumeration entirely. The third uses the quadratic term of the
-[Libgober–Wood expansion](https://perso.imj-prg.fr/olivier-debarre/wp-content/uploads/sites/34/2023/02/Betti.pdf#page=4)
-of the $\chi_y$ genus, with $\chi(\Omega^p)=(-1)^p b_{2p}$.
-A general fixed-point computation on $E_8/B$ still has 696,729,600 summands.
+For $d=\dim X$, the computations of $\int_X c_d$, $\int_X c_1^d$ and $\int_X c_1c_{d-1}$ do not require a sum over the fixed points.
+For the last of these we use the formula of Libgober and Wood [LW90](@cite).
+Chern classes can be computed with integral coefficients.
+For the Chern character and the Todd class we use rational coefficients.
 
 ## The Cayley plane in projective space
 
-For an ample divisor the projective target is determined by the corresponding
-highest weight [Qureshi and Szendrői, Section 3](https://arxiv.org/pdf/1008.1947#page=4).
-The embedding records operations on Chow and K-classes. It does not construct
-coordinate equations. Use `ambient_dim` to avoid building a large projective space.
-The projective target uses rational coefficients.
-The Euler sequence gives the ordinary K-class of its tangent bundle on the flag.
-The calculation treats the ambient vector space as a trivial bundle and forgets
-its group action. Compare Chern classes when using another equivariant lift.
-
-For the Cayley plane, the Euler and normal exact sequences give
-$c(N)=(1+H)^{27}/c(T_X)$.
-We recover the first two and the fourth of the ten classes in
-[Iliev and Manivel, Proposition 7.1](https://arxiv.org/pdf/math/0306329#page=14).
+Let $X$ be the Cayley plane in its minimal embedding in $\mathbb P^{26}$,
+and denote the hyperplane class by $H$.
+By the Euler sequence and the normal bundle sequence we have $c(N_{X/\mathbb P^{26}})=(1+H)^{27}/c(T_X)$.
+We recover the Chern classes of the normal bundle in codimensions $1$, $2$ and $4$
+computed in [IM05](@cite), Proposition 7.1.
 
 ```jldoctest
 julia> X = abstract_cayley_plane(); f = projective_embedding(X);
@@ -191,11 +167,9 @@ true
 
 ### The Euler number of a hyperplane section
 
-A smooth hyperplane section of the Cayley plane is $F_4/P_4$
-[Belmans, Kuznetsov and Smirnov](https://arxiv.org/abs/2005.01989).
-Its tangent bundle is the restriction of the virtual class $T_X-\mathcal O(1)$.
-Integrating the top Chern class on the section amounts to multiplying by
-the hyperplane class on $X$. Compare with the independent root-height product.
+A smooth hyperplane section $Y$ of the Cayley plane $X$ is isomorphic to $F_4/P_4$, see [BKS23](@cite).
+By the normal bundle sequence its tangent bundle has class $[T_X|_Y]-[\mathcal O_Y(1)]$ in $\mathrm K^0(Y)$.
+Hence we can compute the Euler number of $Y$ in the Chow ring of $X$.
 
 ```jldoctest
 julia> X = abstract_cayley_plane(); Y = abstract_flag_variety(:F, 4, 4);
@@ -208,18 +182,13 @@ true
 
 ### Moving to polynomial coordinates
 
-The default `abstract_cayley_plane()` now returns the same kind of flag as
-`abstract_flag_variety(:E, 6, 1)`. Existing calculations using `gens` or
-`AbstractVarietyMap` can use `abstract_cayley_plane(; presentation=:polynomial)`.
-It retains the generators `H, s4p, s8, p` and the map to projective space.
-The relations and tangent class are computed from the Schubert model.
+We can also describe the Chow ring of a flag variety by generators and relations.
+For the Cayley plane, `abstract_cayley_plane(; presentation=:polynomial)` gives the presentation
+in terms of $H,\sigma'_4,\sigma_8$ and the class of a point used in [IM05](@cite).
 
-For other rational flags, specify positive-degree generators.
-Graded elimination turns dependencies among their products into relations and
-checks the span against the Betti numbers in every degree.
-Use the resulting variety as a function to transport classes and bundles
-from the original flag. This also lets a homogeneous bundle serve as input
-to the existing relative constructions.
+In general we specify homogeneous generators of positive degree for the Chow ring with rational coefficients.
+The resulting `AbstractVariety` can be used to transport classes and bundles to this presentation.
+For example, we can form the projective bundle associated to the dual of the tautological subbundle on $\mathrm{Gr}(2,4)$.
 
 ```jldoctest
 julia> G = abstract_flag_variety(:A, 3, 2);
@@ -234,10 +203,10 @@ julia> dim(projective_bundle(V)), integral(top_chern_class(symmetric_power(V, 3)
 
 ## Relative isotropic flags
 
-Start with an abstract vector bundle over a rational base.
-A wrapper records the supplied nondegenerate scalar-valued form.
-The constructor checks necessary Chern class identities. It cannot infer or
-verify existence of a form from the numerical K-class.
+Let $E$ be a vector bundle on $X$, endowed with a nondegenerate bilinear form with values in $\mathcal O_X$.
+We consider the bundle of flags of isotropic subspaces in the fibres of $E$.
+As in the construction of ordinary flag bundles we specify the ranks of the subbundles in the flag.
+We work with rational coefficients.
 
 | Type | Input | Isotropic dimensions |
 |:--|:--|:--|
@@ -245,21 +214,20 @@ verify existence of a form from the numerical K-class.
 | C | `symplectic_bundle(E)` of rank $2n$ | At most $n$ |
 | D | `orthogonal_bundle(E; euler_class=e)` of rank $2n$ | At most $n$, with a choice of component at $n$ |
 
-Here dimensions are the ranks in the isotropic flag. Omit the ambient rank.
-The tautological bundles are the successive isotropic subquotients.
-The relative polarization is the sum of the Plücker divisors.
-In particular, on a spinor fibre this uses twice the half-spin class.
+The ambient rank is omitted.
+The tautological bundles are the successive quotients in the isotropic flag.
+The relative polarization is the sum of the Plücker classes.
+In particular, on a spinor variety it is twice the ample generator of the Picard group.
 
-### A nontrivial symplectic family
+### A Lagrangian Grassmann bundle
 
-Take $V=\mathcal O(1)\oplus\mathcal O(2)$ on $\mathbb P^2$ and give
-$E=V\oplus V^\vee$ the hyperbolic alternating form.
-The fibres of the Lagrangian Grassmann bundle are three-dimensional quadrics.
-Writing $S$ for the tautological subbundle, we have
-$c(S)c(S^\vee)=c(\pi^*E)$.
-For $H=-c_1(S)$ this gives $H^2=2c_2(S)-\pi^*c_2(E)$ and $c_2(S)^2=0$.
-Consequently $\pi_*H^5=-4c_2(E)=20h^2$, in agreement with
-[Darondeau and Pragacz, Theorem 2.1](https://arxiv.org/pdf/1510.07852#page=8).
+Let $V=\mathcal O(1)\oplus\mathcal O(2)$ on $\mathbb P^2$
+and endow $E=V\oplus V^\vee$ with the hyperbolic alternating form.
+The fibres of the Lagrangian Grassmann bundle $\pi\colon L\to\mathbb P^2$ are smooth three-dimensional quadrics.
+For the tautological subbundle $S$ on $L$ we have $c(S)c(S^\vee)=\pi^\ast c(E)$.
+Writing $H=-c_1(S)$ we obtain $H^2=2c_2(S)-\pi^\ast c_2(E)$ and $c_2(S)^2=0$.
+Hence $\pi_\ast H^5=-4c_2(E)=20h^2$, where $h$ is the class of a line in $\mathbb P^2$.
+Compare [DP17](@cite), Theorem 2.1.
 
 ```jldoctest
 julia> X = abstract_projective_space(2); h = polarization(X);
@@ -284,12 +252,15 @@ julia> dim(F), rank(tangent_bundle(structure_map(F))), euler_number(F)
 
 ### Orthogonal families and orientation
 
-For the odd orthogonal bundle $E\oplus\mathcal O$ the isotropic lines
-form a quadric bundle. Its degree-five pushforward is $-2c_2(E)$ by
-[Darondeau and Pragacz, Theorem 3.1](https://arxiv.org/pdf/1510.07852#page=10).
-For the even orthogonal bundle $E$, orient by the maximal isotropic summand $V$.
-The two components can be distinguished by the top Chern class of their
-tautological bundle. See [Edidin and Graham, Sections 4–6](https://arxiv.org/abs/alg-geom/9412007).
+We now endow $E=V\oplus V^\vee$ with the hyperbolic symmetric form.
+The isotropic lines in $E\oplus\mathcal O$ form a quadric bundle $\pi\colon Q\to\mathbb P^2$.
+For its relative hyperplane class $H$ we have $\pi_\ast H^5=-2c_2(E)$,
+see [DP17](@cite), Theorem 3.1.
+
+For $E$ itself we choose the orientation for which the Euler class is $c_2(V)$.
+On the other component of the bundle of maximal isotropic subspaces
+the second Chern class of the tautological subbundle is the negative of the pullback of $c_2(V)$,
+see [EG95](@cite).
 
 ```jldoctest
 julia> X = abstract_projective_space(2); V = OO(X, 1) + OO(X, 2);
@@ -309,33 +280,59 @@ julia> top_chern_class(only(tautological_bundles(Y))) == -pullback(structure_map
 true
 ```
 
-For a general isotropic partial flag with largest space $S$, the residual
-bundle $S^\perp/S$ has total Chern class $c(E)/(c(S)c(S^\vee))$ after pullback.
-Its rank supplies the relations. In type D we keep its Euler class and impose
-the oriented product relation. This retains both middle classes of an even quadric.
-Fibre integration extracts the coefficient of the top standard monomial in a
-block order, normalized by the relative top Chern class divided by the number of cells.
+More generally, if $S$ is the largest isotropic subbundle in the flag,
+the bundle $S^\perp/S$ inherits a nondegenerate form.
+In even orthogonal rank we also use its Euler class.
+For instance, this accounts for the two middle-dimensional classes on an even-dimensional quadric.
 
 ## Reference
+
+### Homogeneous bundles and their characteristic classes
 
 ```@docs
 HomogeneousBundle
 homogeneous_bundle(::WeylFlagVariety, ::WeightLatticeElem)
 homogeneous_bundle(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
+line_bundle(::WeylFlagVariety, ::Oscar.IntegerUnion)
+line_bundle(::WeylFlagVariety, ::SchubertChowRingElem)
+OO(::WeylFlagVariety, ::Union{Oscar.IntegerUnion,SchubertChowRingElem})
 tangent_bundle(::WeylFlagVariety)
+cotangent_bundle(::WeylFlagVariety)
+canonical_bundle(::WeylFlagVariety)
 chern_class(::HomogeneousBundle, ::Oscar.IntegerUnion)
+top_chern_class(::HomogeneousBundle)
 total_chern_class(::HomogeneousBundle)
 chern_character(::HomogeneousBundle)
+todd_class(::HomogeneousBundle)
 euler_characteristic(::HomogeneousBundle)
+euler_pairing(::HomogeneousBundle, ::HomogeneousBundle)
+chi(::Oscar.IntegerUnion, ::WeylFlagVariety)
 chern_number(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 chern_numbers(::WeylFlagVariety)
+```
+
+### Projective embeddings and change of presentation
+
+```@docs
 FlagEmbedding
 projective_embedding(::WeylFlagVariety, ::SchubertChowRingElem)
+structure_map(::WeylFlagVariety)
+ambient_dim(::FlagEmbedding)
+codomain(::FlagEmbedding)
+polarization(::FlagEmbedding)
 normal_bundle(::FlagEmbedding)
+pullback(::FlagEmbedding, ::MPolyQuoRingElem)
 pullback(::FlagEmbedding, ::AbstractBundle)
 pushforward(::FlagEmbedding, ::SchubertChowRingElem)
 pushforward(::FlagEmbedding, ::HomogeneousBundle)
+pullback_morphism(::FlagEmbedding)
+pushforward_morphism(::FlagEmbedding)
 abstract_variety(::WeylFlagVariety, ::AbstractVector{<:SchubertChowRingElem})
+```
+
+### Isotropic flag bundles
+
+```@docs
 IsotropicBundle
 symplectic_bundle(::AbstractBundle)
 orthogonal_bundle(::AbstractBundle)

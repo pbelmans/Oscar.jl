@@ -2,20 +2,15 @@
 # Characters of homogeneous bundles
 ###############################################################################
 
-"""Formal Chern roots in the weight lattice, counted with signed multiplicities."""
 const _WeightMultiset = Dict{WeightLatticeElem,ZZRingElem}
 
 @doc raw"""
     HomogeneousBundle <: Bundle
 
-A homogeneous bundle on a split flag, represented in equivariant K-theory
-by the character of the **dual** fibre. Thus a dominant character gives a
-positive line bundle. Extensions with the same graded pieces are identified.
-Use `homogeneous_bundle` or `tangent_bundle` to construct a bundle.
-
-Addition, subtraction, tensor product, duals, determinants and powers act on
-characters. Negative multiplicities describe virtual bundles. Chern classes
-are computed in the Schubert basis only when requested.
+A class in the equivariant Grothendieck ring $\mathrm K_G^0(G/P)$.
+It is determined by the character of the dual of the fibre at $eP$.
+Addition and multiplication correspond to direct sum and tensor product, respectively.
+In particular, one can work with virtual bundles.
 """
 struct HomogeneousBundle{T} <: Bundle
   parent::WeylFlagVariety{T}
@@ -24,7 +19,6 @@ struct HomogeneousBundle{T} <: Bundle
   chern::Vector{SchubertChowRingElem{T}}
 end
 
-"""Build a character with zero multiplicities removed and an empty Chern cache."""
 function _weight_bundle(X::WeylFlagVariety{T}, weights::_WeightMultiset) where {T}
   filter!(p -> !iszero(last(p)), weights)
   return HomogeneousBundle(
@@ -32,23 +26,23 @@ function _weight_bundle(X::WeylFlagVariety{T}, weights::_WeightMultiset) where {
   )
 end
 
-"""Display the virtual rank and base without expanding a weight diagram."""
 Base.show(io::IO, F::HomogeneousBundle) =
   print(io, "Homogeneous bundle of rank ", rank(F), " on ", parent(F))
 
 @doc raw"""
     homogeneous_bundle(X::WeylFlagVariety, lambda) -> HomogeneousBundle
 
-Return the bundle whose dual fibre has Levi highest weight `lambda`.
-Supply fundamental-weight coordinates in the ambient node order or an
-OSCAR weight of `root_system(X)`. Entries on unmarked nodes must be
-nonnegative. Marked entries may be negative (line bundle twists).
-The longest Levi element gives its character by the Demazure formula
-[Dem74](@cite). The unipotent radical acts trivially.
+Return the homogeneous vector bundle on $X=G/P$ for which the dual of the fibre at $eP$
+is the irreducible representation of the Levi subgroup of highest weight `lambda`.
+The unipotent radical acts trivially.
+The weight must be dominant for the Levi subgroup.
+One can specify it as an element of the weight lattice of `root_system(X)`
+or by its coefficients in the basis of fundamental weights.
+We compute the character using the Demazure character formula [Dem74](@cite).
 
-On the Grassmannian of lines in projective three-space the first fundamental
-weight gives the dual tautological bundle. The top Chern class below counts
-lines on a general cubic surface [EH16](@cite).
+For instance, on the Grassmannian of lines in $\mathbb P^3$ the first fundamental weight
+gives the dual of the tautological subbundle.
+We use its third symmetric power to count the lines on a general cubic surface [EH16](@cite).
 
 # Examples
 ```jldoctest
@@ -75,7 +69,13 @@ function homogeneous_bundle(X::WeylFlagVariety, lambda::WeightLatticeElem)
   return _weight_bundle(X, weights)
 end
 
-"""Interpret a vector of Dynkin labels as an ambient weight for `homogeneous_bundle`."""
+@doc raw"""
+    homogeneous_bundle(X::WeylFlagVariety, labels::AbstractVector)
+
+Return the homogeneous bundle specified by the fundamental weight coordinates `labels`.
+Give one integer for each vertex of the Dynkin diagram.
+The entries at unmarked vertices must be nonnegative.
+"""
 function homogeneous_bundle(X::WeylFlagVariety, labels::AbstractVector{<:IntegerUnion})
   @req length(labels) == rank(root_system(X)) "Expected one coordinate per node"
   return homogeneous_bundle(X, WeightLatticeElem(root_system(X), collect(labels)))
@@ -84,10 +84,9 @@ end
 @doc raw"""
     tangent_bundle(X::WeylFlagVariety) -> HomogeneousBundle
 
-Return the class of the homogeneous tangent bundle with fibre $\mathfrak g/\mathfrak p$.
-The dual fibre weights are exactly the positive roots outside the Levi.
-See [Kotschick and Terzić, Lemma 2](https://arxiv.org/pdf/0709.3026#page=5)
-for the Borel–Hirzebruch formula for its Chern roots.
+Return the tangent bundle of $X=G/P$.
+Its fibre at $eP$ is the $P$-representation $\mathfrak g/\mathfrak p$.
+The weights of the dual representation are the positive roots outside the root system of the Levi subgroup, see [KT09](@cite).
 """
 function tangent_bundle(X::WeylFlagVariety)
   A = chow_ring(X)
@@ -97,21 +96,36 @@ function tangent_bundle(X::WeylFlagVariety)
   return _weight_bundle(X, weights)
 end
 
-"""Return the homogeneous cotangent bundle."""
+@doc raw"""
+    cotangent_bundle(X::WeylFlagVariety)
+
+Return the cotangent bundle of `X`.
+"""
 cotangent_bundle(X::WeylFlagVariety) = dual(tangent_bundle(X))
 
-"""Return the top exterior power of the cotangent bundle."""
+@doc raw"""
+    canonical_bundle(X::WeylFlagVariety)
+
+Return the canonical line bundle of `X`.
+"""
 canonical_bundle(X::WeylFlagVariety) = det(cotangent_bundle(X))
 
-"""Return the trivial homogeneous line bundle."""
+@doc raw"""
+    trivial_line_bundle(X::WeylFlagVariety)
+
+Return the trivial line bundle on `X`.
+"""
 trivial_line_bundle(X::WeylFlagVariety) =
   _weight_bundle(X, _WeightMultiset(zero(weight_lattice(root_system(X))) => 1))
 
-"""Return the line bundle of weight `n` times the sum of the marked fundamental weights."""
+@doc raw"""
+    line_bundle(X::WeylFlagVariety, n::IntegerUnion)
+
+Return the line bundle $\mathcal O_X(n)$ with respect to `polarization(X)`.
+"""
 line_bundle(X::WeylFlagVariety, n::IntegerUnion) =
   _weight_bundle(X, _WeightMultiset(n * _polarization_weight(X) => 1))
 
-"""Read the fundamental-weight coordinates of an integral divisor on `X`."""
 function _divisor_weight(X::WeylFlagVariety, D::SchubertChowRingElem)
   @req parent(D) === chow_ring(X) && D == D[1] "Expected a divisor on X"
   w = zero(weight_lattice(root_system(X)))
@@ -122,43 +136,49 @@ function _divisor_weight(X::WeylFlagVariety, D::SchubertChowRingElem)
   return w
 end
 
-"""Recover the integral line bundle with divisor class `D` on `X`."""
+@doc raw"""
+    line_bundle(X::WeylFlagVariety, D::SchubertChowRingElem)
+
+Return the line bundle $\mathcal O_X(D)$.
+The coefficients of the divisor class `D` in the Schubert basis must be integral.
+"""
 line_bundle(X::WeylFlagVariety, D::SchubertChowRingElem) =
   _weight_bundle(X, _WeightMultiset(_divisor_weight(X, D) => 1))
 
-"""Return the structure sheaf or its twist by an integer or an integral divisor."""
+@doc raw"""
+    OO(X::WeylFlagVariety, n=0)
+
+Return `line_bundle(X, n)`, where `n` is an integer or an integral divisor class.
+By default this gives the structure sheaf of `X`.
+"""
 OO(X::WeylFlagVariety, n::Union{IntegerUnion,SchubertChowRingElem}=0) = line_bundle(X, n)
 
-"""Compare equivariant K-classes by their characters on the same flag."""
 ==(F::HomogeneousBundle, G::HomogeneousBundle) =
   parent(F) === parent(G) && F.weights == G.weights
 
-"""Hash the character independently of cached characteristic classes."""
 Base.hash(F::HomogeneousBundle, h::UInt) = hash(F.weights, h)
 
-"""Direct sum adds weight multiplicities."""
 function +(F::HomogeneousBundle, G::HomogeneousBundle)
   @req parent(F) === parent(G) "Bundles must have the same base"
   return _weight_bundle(parent(F), mergewith(+, F.weights, G.weights))
 end
 
-"""Multiply a virtual character by an integer."""
 *(n::IntegerUnion, F::HomogeneousBundle) =
   _weight_bundle(parent(F), _WeightMultiset(w => n * m for (w, m) in F.weights))
 
-"""Scale weight multiplicities on the right."""
 *(F::HomogeneousBundle, n::IntegerUnion) = n * F
 
-"""Return the homogeneous bundle of linear maps."""
+@doc raw"""
+    hom(F::HomogeneousBundle, G::HomogeneousBundle)
+
+Return the bundle $F^\vee\otimes G$ of homomorphisms from `F` to `G`.
+"""
 hom(F::HomogeneousBundle, G::HomogeneousBundle) = dual(F) * G
 
-"""Return the additive inverse in equivariant K-theory."""
 -(F::HomogeneousBundle) = (-1) * F
 
-"""Subtract two virtual characters."""
 -(F::HomogeneousBundle, G::HomogeneousBundle) = F + (-G)
 
-"""Tensor product is convolution in the group ring of the weight lattice."""
 function *(F::HomogeneousBundle, G::HomogeneousBundle)
   @req parent(F) === parent(G) "Bundles must have the same base"
   weights = _WeightMultiset()
@@ -169,24 +189,29 @@ function *(F::HomogeneousBundle, G::HomogeneousBundle)
   return _weight_bundle(parent(F), weights)
 end
 
-"""Return the dual by negating every weight."""
+@doc raw"""
+    dual(F::HomogeneousBundle)
+
+Return the dual of `F`.
+"""
 dual(F::HomogeneousBundle) =
   _weight_bundle(parent(F), _WeightMultiset(-w => m for (w, m) in F.weights))
 
-"""Return the line of weight equal to the sum of the weights with multiplicity."""
+@doc raw"""
+    det(F::HomogeneousBundle)
+
+Return the determinant line bundle of `F`.
+"""
 function det(F::HomogeneousBundle)
   X = parent(F)
   w = sum((m * u for (u, m) in F.weights); init=zero(weight_lattice(root_system(X))))
   return _weight_bundle(X, _WeightMultiset(w => 1))
 end
 
-"""Copy the character while allowing the result to build its own Chern cache."""
 Base.copy(F::HomogeneousBundle) = _weight_bundle(parent(F), copy(F.weights))
 
-"""The multiplicative unit for tensor product is the trivial line."""
 one(F::HomogeneousBundle) = trivial_line_bundle(parent(F))
 
-"""Return a nonnegative tensor power."""
 function ^(F::HomogeneousBundle, k::IntegerUnion)
   @req k >= 0 "Expected a nonnegative tensor exponent"
   iszero(k) && return one(F)
@@ -194,14 +219,8 @@ function ^(F::HomogeneousBundle, k::IntegerUnion)
   return AbstractAlgebra.internal_power(F, k)
 end
 
-@doc raw"""
-    _character_power(F, k, alternating)
-
-Extract degree $k$ from the product of $(1+te^w)^m$ for exterior powers,
-or $(1-te^w)^{-m}$ for symmetric powers. Generalized binomial coefficients
-also apply to signed multiplicities. See [Ful98](@cite), Section 3.2,
-for the splitting principle.
-"""
+# A weight of multiplicity m contributes (1+t*e^w)^m to exterior powers
+# and (1-t*e^w)^(-m) to symmetric powers, also for signed multiplicities.
 function _character_power(F::HomogeneousBundle, k::IntegerUnion, alternating::Bool)
   @req k >= 0 "Expected a nonnegative degree"
   if alternating && k > rank(F) && all(>(0), values(F.weights))
@@ -223,17 +242,24 @@ function _character_power(F::HomogeneousBundle, k::IntegerUnion, alternating::Bo
   return _weight_bundle(parent(F), last(terms))
 end
 
-"""Return the degree-`k` symmetric power of a homogeneous bundle."""
+@doc raw"""
+    symmetric_power(F::HomogeneousBundle, k::IntegerUnion)
+
+Return the $k$-th symmetric power of `F`, for $k\geq 0$.
+"""
 symmetric_power(F::HomogeneousBundle, k::IntegerUnion) = _character_power(F, k, false)
 
-"""Return the degree-`k` exterior power of a homogeneous bundle."""
+@doc raw"""
+    exterior_power(F::HomogeneousBundle, k::IntegerUnion)
+
+Return the $k$-th exterior power of `F`, for $k\geq 0$.
+"""
 exterior_power(F::HomogeneousBundle, k::IntegerUnion) = _character_power(F, k, true)
 
 ###############################################################################
 # Characteristic classes in Schubert coordinates
 ###############################################################################
 
-"""Evaluate the total Chern, Chern character or Todd series at one fixed point."""
 function _characteristic_series(weights, q, z, kind::Symbol)
   s = kind === :character ? zero(parent(z)) : one(parent(z))
   for (w, m) in weights
@@ -254,16 +280,9 @@ function _characteristic_series(weights, q, z, kind::Symbol)
   return s
 end
 
-@doc raw"""
-    _schubert_characteristic(F, k; kind=:chern)
-
-Convert a characteristic series through codimension `k`. At each fixed point
-subtract the contributions from smaller Schubert indices and divide by the
-diagonal restriction, as in `_localization_product!`. A term at index $w$
-has ordinary coefficient equal to the coefficient of $z^{\ell(w)}$.
-Retain the entire truncated series for later eliminations.
-See [Tymoczko, Sections 2–3](https://arxiv.org/abs/1309.0254).
-"""
+# Triangular elimination of the fixed-point restrictions needs the entire
+# truncated series at earlier indices. At w only the coefficient of degree
+# length(w) contributes to the ordinary characteristic class.
 function _schubert_characteristic(F::HomogeneousBundle, k::Int; kind::Symbol=:chern)
   X = parent(F)
   A = chow_ring(X)
@@ -292,7 +311,12 @@ function _schubert_characteristic(F::HomogeneousBundle, k::Int; kind::Symbol=:ch
   return result
 end
 
-"""Return the Chern character in the rational Schubert ring."""
+@doc raw"""
+    chern_character(F::HomogeneousBundle)
+
+Return the Chern character of `F` in the Schubert basis.
+The coefficient ring must be `QQ`.
+"""
 function chern_character(F::HomogeneousBundle)
   @req base(parent(F)) === QQ "Chern characters require rational coefficients"
   return _schubert_characteristic(F, dim(parent(F)); kind=:character)
@@ -301,7 +325,21 @@ end
 @doc raw"""
     chern_class(F::HomogeneousBundle, k::IntegerUnion)
 
-Return the `k`-th Chern class of `F` in the Schubert basis.
+Return the $k$-th Chern class of `F` in the Schubert basis.
+It suffices to compute the Chern classes up to codimension $k$.
+
+# Examples
+```jldoctest
+julia> X = abstract_flag_variety(:A, 3, 2; base=ZZ);
+
+julia> F = homogeneous_bundle(X, [1, 0, 0]);
+
+julia> chern_class(F, 1) == polarization(X)
+true
+
+julia> integral(chern_class(F, 2)^2)
+1
+```
 """
 function chern_class(F::HomogeneousBundle, k::IntegerUnion)
   X = parent(F)
@@ -318,7 +356,6 @@ function chern_class(F::HomogeneousBundle, k::IntegerUnion)
   return F.chern[k]
 end
 
-"""Cache every ordinary component from one truncated triangular solve."""
 function _cache_chern!(F::HomogeneousBundle, k::Int)
   k <= length(F.chern) && return nothing
   c = _schubert_characteristic(F, k)
@@ -326,13 +363,24 @@ function _cache_chern!(F::HomogeneousBundle, k::Int)
   return nothing
 end
 
-"""Return the Chern class in codimension equal to the rank."""
+@doc raw"""
+    top_chern_class(F::HomogeneousBundle)
+
+Return $c_r(F)$, where $r$ is the rank of `F`.
+The rank must be nonnegative.
+"""
 function top_chern_class(F::HomogeneousBundle)
   @req rank(F) >= 0 "Expected a nonnegative rank"
   return chern_class(F, rank(F))
 end
 
-"""Return the total Chern class in the original coefficient ring, including over `ZZ`."""
+@doc raw"""
+    total_chern_class(F::HomogeneousBundle)
+
+Return the total Chern class of `F`.
+For a virtual bundle $E-G$ this is $c(E)c(G)^{-1}$.
+The computation also works with integral coefficients.
+"""
 function total_chern_class(F::HomogeneousBundle)
   X = parent(F)
   k = all(>(0), values(F.weights)) ? min(rank(F), dim(X)) : dim(X)
@@ -340,10 +388,18 @@ function total_chern_class(F::HomogeneousBundle)
   return sum(F.chern; init=one(chow_ring(X)))
 end
 
-"""Return the total Chern class of the homogeneous tangent bundle."""
+@doc raw"""
+    total_chern_class(X::WeylFlagVariety)
+
+Return the total Chern class of the tangent bundle of `X`.
+"""
 total_chern_class(X::WeylFlagVariety) = total_chern_class(tangent_bundle(X))
 
-"""Use the canonical divisor and Euler characteristic directly at the two ends."""
+@doc raw"""
+    chern_class(X::WeylFlagVariety, k::IntegerUnion)
+
+Return the $k$-th Chern class of the tangent bundle of `X`.
+"""
 function chern_class(X::WeylFlagVariety, k::IntegerUnion)
   k == 1 && return -canonical_class(X)
   k == dim(X) && return euler_number(X) * point_class(X)
@@ -354,17 +410,9 @@ end
 # Fixed point integration
 ###############################################################################
 
-@doc raw"""
-    _localized_chern_numbers(X, parts)
-
-Evaluate all requested Chern monomials in one traversal of the fixed points.
-At a fixed point use the elementary symmetric functions of the tangent
-weights and divide by their product. The evaluation point is regular since
-no root has height zero. Each tangent product divides the product of all
-positive root heights, since the Weyl group permutes roots up to sign.
-Use this common denominator to accumulate integers until the final division.
-See [Edidin and Graham, Theorem 3](https://arxiv.org/abs/alg-geom/9508001).
-"""
+# Up to sign, the tangent weights at each fixed point evaluate to heights
+# of distinct positive roots. Their product therefore divides the product
+# of all positive root heights. Accumulate over that common denominator.
 function _localized_chern_numbers(X::WeylFlagVariety, parts)
   A = chow_ring(X)
   R = root_system(X)
@@ -391,12 +439,19 @@ end
     chern_number(X::WeylFlagVariety, lambda)
     chern_number(X::WeylFlagVariety, parts::IntegerUnion...)
 
-Integrate a product of tangent Chern classes. The indices must partition
-`dim(X)`. The Euler number and the top power of the anticanonical divisor
-use root products. For $c_1 c_{d-1}$ we use the Betti numbers via
-[Libgober–Wood, Lemma 2.2](https://perso.imj-prg.fr/olivier-debarre/wp-content/uploads/sites/34/2023/02/Betti.pdf#page=4).
-Other numbers use torus localization with one summand
-per Schubert cell. No Schubert multiplication table is constructed.
+Return the Chern number $\int_X c_{\lambda_1}(T_X)\cdots c_{\lambda_r}(T_X)$,
+where `lambda` is a partition of the dimension of `X`.
+One can also specify the parts as separate arguments.
+We use Bott's residue formula [EG98](@cite).
+For $d=\dim X$ we can compute $\int_X c_1c_{d-1}$ directly from the Betti numbers [LW90](@cite).
+
+# Examples
+```jldoctest
+julia> X = abstract_flag_variety(:A, 2, 1);
+
+julia> chern_number(X, 2), chern_number(X, 1, 1)
+(3, 9)
+```
 """
 function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:IntegerUnion})
   valid = all(>(0), lambda) && sum(ZZ, lambda; init=ZZ(0)) == dim(X)
@@ -414,15 +469,14 @@ function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:IntegerUnion}
   return only(_localized_chern_numbers(X, (collect(Int, lambda),)))
 end
 
-"""Accept the parts of a Chern number as separate integers."""
 chern_number(X::WeylFlagVariety, parts::IntegerUnion...) =
   chern_number(X, IntegerUnion[parts...])
 
 @doc raw"""
     chern_numbers(X::WeylFlagVariety)
 
-Return pairs of partitions and Chern numbers. Share fixed-point evaluations
-across partitions. For large dimensions request individual numbers instead.
+Return the Chern numbers of `X`, indexed by the partitions of $\dim X$.
+The contributions to all Chern numbers are computed in a single pass over the fixed points.
 """
 function chern_numbers(X::WeylFlagVariety)
   iszero(dim(X)) && return [partition(Int[]) => one(base(X))]
@@ -430,15 +484,9 @@ function chern_numbers(X::WeylFlagVariety)
   return Pair.(parts, _localized_chern_numbers(X, parts))
 end
 
-@doc raw"""
-    _weyl_index(lambda)
-
-Evaluate Weyl's dimension polynomial at an arbitrary integral weight.
-For dominant weights this computes the representation dimension. For any
-weight it gives the Euler characteristic of the corresponding line on the
-full flag by polynomiality (Borel–Weil and Riemann–Roch). See [Hum72](@cite),
-Section 24, and [Qureshi and Szendrői, Section 3](https://arxiv.org/abs/1008.1947).
-"""
+# The Weyl dimension polynomial gives the Euler characteristic of a line
+# bundle on G/B, first for dominant weights by Borel-Weil, then for all
+# integral weights by Riemann-Roch.
 function _weyl_index(lambda::WeightLatticeElem)
   R = root_system(lambda)
   index = QQ(1)
@@ -453,29 +501,54 @@ end
 @doc raw"""
     euler_characteristic(F::HomogeneousBundle)
 
-Pull back to the full flag and add the Euler characteristics of the weight
-lines. The flag fibre has trivial higher structure-sheaf cohomology.
-See `_weyl_index` for the index polynomial.
+Return the Euler characteristic $\chi(X,F)$ of `F` on $X=G/P$.
+After pullback to $G/B$ this is a sum of Euler characteristics of line bundles,
+which we compute using the Weyl dimension formula [Hum72](@cite), Section 24.
 """
 function Oscar.euler_characteristic(F::HomogeneousBundle)
   return sum((m * _weyl_index(w) for (w, m) in F.weights); init=ZZ(0))
 end
 
-"""Return the index of the bundle of homomorphisms from `F` to `G`."""
+@doc raw"""
+    euler_pairing(F::HomogeneousBundle, G::HomogeneousBundle)
+
+Return the Euler pairing $\chi(X,F^\vee\otimes G)$ of `F` and `G` on the same flag variety $X$.
+
+# Examples
+```jldoctest
+julia> X = abstract_flag_variety(:A, 2, 1);
+
+julia> euler_pairing(OO(X), OO(X, 1)), euler_pairing(OO(X, 1), OO(X))
+(3, 0)
+```
+"""
 euler_pairing(F::HomogeneousBundle, G::HomogeneousBundle) = euler_characteristic(hom(F, G))
 
-"""Compute the generalized Todd genus from the diagonal Hodge numbers of a cellular flag."""
+@doc raw"""
+    chi(p::IntegerUnion, X::WeylFlagVariety)
+
+Return $\chi(X,\Omega_X^p)$.
+Since the Hodge numbers off the diagonal vanish, this is $(-1)^p b_{2p}(X)$.
+"""
 function chi(p::IntegerUnion, X::WeylFlagVariety)
   0 <= p <= dim(X) || return ZZ(0)
   p = Int(p)
   return (-1)^p * betti_numbers(X)[p + 1]
 end
 
-"""Apply the Todd series to the Chern roots in the rational Schubert ring [Ful98](@cite), Section 3.2."""
+@doc raw"""
+    todd_class(F::HomogeneousBundle)
+
+Return the Todd class of `F`. The coefficient ring must be `QQ`.
+"""
 function todd_class(F::HomogeneousBundle)
   @req base(parent(F)) === QQ "Todd classes require rational coefficients"
   return _schubert_characteristic(F, dim(parent(F)); kind=:todd)
 end
 
-"""Return the Todd class of the tangent bundle."""
+@doc raw"""
+    todd_class(X::WeylFlagVariety)
+
+Return the Todd class of the tangent bundle of `X`. The coefficient ring must be `QQ`.
+"""
 todd_class(X::WeylFlagVariety) = todd_class(tangent_bundle(X))

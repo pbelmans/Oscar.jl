@@ -5,10 +5,9 @@
 @doc raw"""
     IsotropicBundle
 
-An abstract vector bundle with a specified nondegenerate, scalar-valued form.
-Use `symplectic_bundle` or `orthogonal_bundle`. The form is part of the input
-data. Chern classes alone cannot certify that it exists. In even orthogonal
-rank the orientation fixes the sign of the Euler class.
+An abstract bundle endowed with a nondegenerate alternating or symmetric form with values in the trivial line bundle.
+It is assumed that such a form exists.
+The Chern classes of the bundle alone do not determine this.
 """
 struct IsotropicBundle{B<:AbstractBundle}
   bundle::B
@@ -16,13 +15,10 @@ struct IsotropicBundle{B<:AbstractBundle}
   euler::Union{Nothing,MPolyDecRingOrQuoElem}
 end
 
-"""Return the base of the underlying vector bundle."""
 parent(E::IsotropicBundle) = parent(E.bundle)
 
-"""Return the rank of the underlying vector bundle."""
 rank(E::IsotropicBundle) = rank(E.bundle)
 
-"""Check the rank, coefficients and necessary self-duality condition for a form."""
 function _check_form(F::AbstractBundle)
   @req base(parent(F)) === QQ "Isotropic flag bundles require a rational base"
   r = rank(F)
@@ -34,9 +30,9 @@ end
 @doc raw"""
     symplectic_bundle(F::AbstractBundle) -> IsotropicBundle
 
-Specify a nondegenerate alternating form on the even-rank bundle `F`.
-For example, the hyperbolic bundle `V + dual(V)` has such a form.
-The resulting object is an input to `flag_bundle` in type C.
+Regard `F` as endowed with a nondegenerate alternating form.
+The rank of `F` must be even and its odd Chern classes must vanish.
+The coefficient ring of the base must be `QQ`.
 """
 function symplectic_bundle(F::AbstractBundle)
   _check_form(F)
@@ -47,11 +43,27 @@ end
 @doc raw"""
     orthogonal_bundle(F::AbstractBundle; euler_class=nothing) -> IsotropicBundle
 
-Specify a nondegenerate symmetric form. Odd rank gives type B.
-In rank $2n$ (type D), supply the Euler class $e$ of an oriented quadratic
-bundle with $e^2=(-1)^n c_{2n}(F)$. For the hyperbolic bundle
-`V + dual(V)` orient by `euler_class=top_chern_class(V)`. Then `V` belongs
-to the plus component. See [Edidin and Graham, Sections 4–6](https://arxiv.org/abs/alg-geom/9412007).
+Regard `F` as endowed with a nondegenerate symmetric form.
+The odd Chern classes of `F` must vanish and the coefficient ring of the base must be `QQ`.
+If `F` has rank $2n$, specify the Euler class $e$ of the oriented orthogonal bundle.
+It satisfies $e^2=(-1)^n c_{2n}(F)$, see [EG95](@cite).
+
+For the hyperbolic bundle $V\oplus V^\vee$ one can take $e=c_n(V)$.
+With this convention $V$ belongs to the component specified by `component=:plus`.
+
+# Examples
+```jldoctest
+julia> X = abstract_projective_space(2); V = OO(X, 1) + OO(X, 2);
+
+julia> E = orthogonal_bundle(V + dual(V); euler_class=top_chern_class(V));
+
+julia> Y = flag_bundle(E, 2; component=:minus);
+
+julia> S = only(tautological_bundles(Y));
+
+julia> top_chern_class(S) == -pullback(structure_map(Y), top_chern_class(V))
+true
+```
 """
 function orthogonal_bundle(F::AbstractBundle; euler_class=nothing)
   _check_form(F)
@@ -66,23 +78,13 @@ function orthogonal_bundle(F::AbstractBundle; euler_class=nothing)
   return IsotropicBundle(F, false, e)
 end
 
-"""Lift a class from a polynomial ring or its quotient into a larger presentation."""
 _lift_class(f, x::MPolyDecRingElem) = f(x)
 
-"""Lift a representative of a quotient class along the polynomial inclusion `f`."""
 _lift_class(f, x::MPolyQuoRingElem) = f(lift(x))
 
-@doc raw"""
-    _isotropic_ring(E, dims, component, symbol)
-
-Present the relative invariant ring over the base using the Chern classes of
-the isotropic subquotients. Divide $c(E)$ by $c(S)c(S^\vee)$ recursively to
-obtain the classes of $S^\perp/S$. Impose its rank bound. In type D replace
-the highest even relation by the product of the two Euler classes and
-keep the Euler class of the residual bundle when it has positive rank.
-This is the rational parabolic invariant presentation, see [Edidin and Graham,
-Theorems 8–9](https://arxiv.org/pdf/alg-geom/9412007#page=26) for full isotropic flags.
-"""
+# Divide c(E) by c(S)c(S^*) recursively. The coefficients above the rank
+# of the residual bundle vanish. In type D replace the highest relation by
+# the product of the Euler classes (Edidin and Graham, Theorems 8 and 9).
 function _isotropic_ring(E::IsotropicBundle, dims, component, symbol)
   A = chow_ring(parent(E))
   P = A isa MPolyQuoRing ? base_ring(A) : A
@@ -120,17 +122,9 @@ function _isotropic_ring(E::IsotropicBundle, dims, component, symbol)
   return B, B.(classes), B(ambient), B.(y), x, y
 end
 
-@doc raw"""
-    _isotropic_tangent(E, blocks, ambient)
-
-Return the relative tangent class. First choose the largest isotropic space $S$,
-then an ordinary flag inside it with successive quotients `blocks`.
-The former contributes
-$S^\vee\otimes(S^\perp/S)$ and either the symmetric square (alternating
-form) or the exterior square (symmetric form) of $S^\vee$.
-This follows by differentiating the isotropy equation, as in the
-isotropic Grassmannian description in [Darondeau and Pragacz, Sections 2–3](https://arxiv.org/abs/1510.07852).
-"""
+# Choose the largest isotropic space S first, then an ordinary flag inside S.
+# The derivative of the isotropy condition gives the symmetric square of
+# the dual for alternating forms and the exterior square for symmetric forms.
 function _isotropic_tangent(E::IsotropicBundle, blocks, ambient)
   S = sum(blocks)
   D = dual(S)
@@ -141,15 +135,9 @@ function _isotropic_tangent(E::IsotropicBundle, blocks, ambient)
   return T
 end
 
-@doc raw"""
-    _fiber_integral(B, A, x, y, section)
-
-Construct integration along the fibres of a graded free extension $A\to B$.
-A block order puts fibre variables first. The standard monomials therefore
-give lifts of a basis on the fibre. Only the unique top fibre monomial
-integrates nontrivially. Normalize its coefficient using the given class of
-fibre integral one. This also works when the base lacks a point class.
-"""
+# With the fibre variables first in the block order, the standard monomials
+# lift a basis on the fibre. Only the top one integrates nontrivially. Its
+# coefficient in a class of fibre integral one determines the normalization.
 function _fiber_integral(B, A, x, y, section)
   order = isempty(y) ? degrevlex(x) : degrevlex(x) * degrevlex(y)
   I = modulus(B)
@@ -176,20 +164,19 @@ end
 @doc raw"""
     flag_bundle(E::IsotropicBundle, dims; component=:plus, symbol=:c)
 
-Return the relative flag of isotropic subspaces of the indicated increasing
-dimensions, at most half the ambient rank. Pass the dimensions as a vector
-or as separate integers. For a maximal space in type D select `:plus` or
-`:minus` with respect to the supplied orientation.
+Return the bundle of flags of isotropic subspaces of `E` of dimensions `dims`.
+Specify the dimensions in strictly increasing order, either as a vector or as separate arguments.
+The largest dimension is at most half the rank of `E`.
+If `E` is orthogonal of rank $2n$ and the largest dimension is $n$,
+choose one of the two connected components by specifying `component=:plus` or `component=:minus`.
 
-The tautological bundles are the successive isotropic subquotients.
-The relative polarization is the sum of the Plücker divisors, including
-the Plücker class on a maximal orthogonal Grassmannian. Use
-`tangent_bundle(structure_map(Y))` for the relative tangent class.
-See [Darondeau and Pragacz, Sections 2–3](https://arxiv.org/abs/1510.07852).
+The tautological bundles are the successive quotients in the flag.
+The argument `symbol` specifies the name used for their Chern classes.
+The relative polarization is the sum of the Plücker classes, see [DP17](@cite).
 
 # Examples
 ```jldoctest
-julia> X = abstract_projective_space(1); V = OO(X,1) + OO(X);
+julia> X = abstract_projective_space(1); V = OO(X, 1) + OO(X);
 
 julia> Y = flag_bundle(symplectic_bundle(V + dual(V)), 2);
 
@@ -248,6 +235,5 @@ function flag_bundle(
   return Y
 end
 
-"""Pass the dimensions of an isotropic flag as separate integers."""
 flag_bundle(E::IsotropicBundle, d::IntegerUnion, ds::IntegerUnion...; kwargs...) =
   flag_bundle(E, IntegerUnion[d, ds...]; kwargs...)

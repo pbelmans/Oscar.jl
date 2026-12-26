@@ -5,10 +5,9 @@
 @doc raw"""
     FlagEmbedding <: VarietyHom
 
-An abstract projective embedding by the complete linear system of an ample
-line bundle. The dimension is stored exactly. The rational projective space
-is constructed lazily by `codomain`, so numerical queries also work for
-representations too large to materialize.
+A projective embedding of a flag variety defined by the complete linear system of an ample line bundle.
+The target is constructed when `codomain` is called.
+Its dimension is available directly via `ambient_dim`.
 """
 struct FlagEmbedding{T} <: VarietyHom
   domain::WeylFlagVariety{T}
@@ -17,16 +16,32 @@ struct FlagEmbedding{T} <: VarietyHom
   target::Base.RefValue{AbstractVariety}
 end
 
-"""Return the dimension of the projective target without constructing it."""
+@doc raw"""
+    ambient_dim(f::FlagEmbedding) -> ZZRingElem
+
+Return the dimension of the ambient projective space of `f` without constructing it.
+"""
 Oscar.ambient_dim(f::FlagEmbedding) = f.dimension
 
-"""Return the relative dimension of the embedding (the negative codimension)."""
+@doc raw"""
+    dim(f::FlagEmbedding)
+
+Return the relative dimension of `f`, i.e. minus the codimension of the image.
+"""
 dim(f::FlagEmbedding) = dim(domain(f)) - ambient_dim(f)
 
-"""Return the pullback of a hyperplane."""
+@doc raw"""
+    polarization(f::FlagEmbedding)
+
+Return the pullback of the hyperplane class along `f`.
+"""
 polarization(f::FlagEmbedding) = f.divisor
 
-"""Construct a rational projective space only when a map calculation needs it."""
+@doc raw"""
+    codomain(f::FlagEmbedding)
+
+Return the ambient projective space of `f` as an `AbstractVariety` with rational coefficients.
+"""
 function codomain(f::FlagEmbedding)
   if !isassigned(f.target)
     f.target[] = abstract_projective_space(Int(ambient_dim(f)))
@@ -34,19 +49,21 @@ function codomain(f::FlagEmbedding)
   return f.target[]
 end
 
-"""Display an embedding without constructing the target."""
 Base.show(io::IO, f::FlagEmbedding) =
   print(io, "Embedding of ", domain(f), " in P^", ambient_dim(f))
 
 @doc raw"""
     projective_embedding(X::WeylFlagVariety, H=polarization(X)) -> FlagEmbedding
 
-Embed by the complete linear system of the ample integral divisor `H`.
-The highest-weight orbit has projective dimension of the ambient space
-given by Weyl's dimension formula minus one. See [Qureshi and Szendrői,
-Section 3](https://arxiv.org/pdf/1008.1947#page=4) and [Hum72](@cite), Section 24.
-This specifies the map on Chow rings, without constructing projective equations.
-The projective target uses `QQ`. For an integral source, pull back integral classes.
+Return the projective embedding of `X` defined by the complete linear system of `H`.
+The divisor class `H` must be integral and ample.
+By default we use the sum of the Schubert divisors.
+The dimension of the ambient projective space is computed using the Weyl dimension formula [Hum72](@cite), Section 24.
+
+The embedding determines pullback and pushforward of classes.
+No equations for the image are computed.
+The Chow ring of the target has rational coefficients.
+If `base(X) == ZZ`, use integral classes on the target for pullback.
 
 # Examples
 ```jldoctest
@@ -64,10 +81,30 @@ function projective_embedding(X::WeylFlagVariety, H::SchubertChowRingElem=polari
   return FlagEmbedding(X, H, _weyl_index(lambda) - 1, target)
 end
 
-"""Return the distinguished projective embedding, as for the classical Cayley plane."""
+@doc raw"""
+    structure_map(X::WeylFlagVariety)
+
+Return `projective_embedding(X)`, the embedding defined by `polarization(X)`.
+"""
 structure_map(X::WeylFlagVariety) = projective_embedding(X)
 
-"""Substitute the polarization for the projective hyperplane class."""
+@doc raw"""
+    pullback(f::FlagEmbedding, y::MPolyQuoRingElem)
+
+Return the pullback of the Chow class `y` along `f`.
+The hyperplane class pulls back to `polarization(f)`.
+For an integral Chow ring on the source, the coefficients of `y` must be integral.
+
+# Examples
+```jldoctest
+julia> X = abstract_flag_variety(:A, 1); H = polarization(X);
+
+julia> f = projective_embedding(X, 2*H); h = polarization(codomain(f));
+
+julia> pullback(f, h) == 2*H && pushforward(f, one(chow_ring(X))) == 2*h
+true
+```
+"""
 function pullback(f::FlagEmbedding, y::MPolyQuoRingElem)
   @req parent(y) === chow_ring(codomain(f)) "Expected a class on the projective target"
   X = domain(f)
@@ -85,9 +122,10 @@ end
 @doc raw"""
     pushforward(f::FlagEmbedding, x::SchubertChowRingElem)
 
-Determine every coefficient by the projection formula. In codimension $k$
-the image is $(\int_X x_k H^{d-k})h^{N-d+k}$ for $d=\dim X$ and
-$N$ the dimension of the projective target. See [Ful98](@cite), Section 2.5.
+Return the pushforward of `x` along `f`.
+For $f\colon X\to\mathbb P^N$ and $x$ of codimension $k$ this is $(\int_X xH^{d-k})h^{N-d+k}$,
+where $d=\dim X$, $h$ is the hyperplane class and $H=f^\ast h$.
+This follows from the projection formula [Ful98](@cite), Section 2.5.
 """
 function pushforward(f::FlagEmbedding, x::SchubertChowRingElem)
   X = domain(f)
@@ -102,41 +140,59 @@ function pushforward(f::FlagEmbedding, x::SchubertChowRingElem)
   return result
 end
 
-"""Return the pullback on Chow classes as an OSCAR map."""
+@doc raw"""
+    pullback_morphism(f::FlagEmbedding)
+
+Return pullback along `f` as a map of Chow rings.
+Use rational coefficients on the source for this map to be defined on the entire Chow ring of the target.
+"""
 pullback_morphism(f::FlagEmbedding) =
   MapFromFunc(chow_ring(codomain(f)), chow_ring(domain(f)), y -> pullback(f, y))
 
-"""Return the pushforward on Chow classes as an OSCAR map."""
+@doc raw"""
+    pushforward_morphism(f::FlagEmbedding)
+
+Return pushforward along `f` as a map of Chow groups.
+"""
 pushforward_morphism(f::FlagEmbedding) =
   MapFromFunc(chow_ring(domain(f)), chow_ring(codomain(f)), x -> pushforward(f, x))
 
 @doc raw"""
     normal_bundle(f::FlagEmbedding)
 
-Compute the ordinary normal K-class by the projective Euler and tangent sequences.
-We use the trivial action on the ambient vector space in the Euler sequence.
-The resulting character represents the correct ordinary class but need
-not give the natural equivariant structure.
-See [Ful98](@cite), Example 3.2.11.
+Return the class of the normal bundle of `f` in the ordinary Grothendieck ring of the source.
+For $f\colon X\to\mathbb P^N$ this is $(N+1)[\mathcal O_X(H)]-[\mathcal O_X]-[T_X]$,
+where $H$ is the pullback of a hyperplane, see [Ful98](@cite), Example 3.2.11.
+
+The result is represented by a `HomogeneousBundle`.
+In the Euler sequence the ambient vector space is given the trivial action.
+Thus the character need not be that of the natural equivariant normal bundle.
 """
 function normal_bundle(f::FlagEmbedding)
   X = domain(f)
   return (ambient_dim(f) + 1) * line_bundle(X, polarization(f)) - OO(X) - tangent_bundle(X)
 end
 
-"""Return the virtual relative tangent class of a projective embedding."""
+@doc raw"""
+    tangent_bundle(f::FlagEmbedding)
+
+Return the relative tangent class of `f`, i.e. the negative of its normal bundle in the Grothendieck ring.
+"""
 tangent_bundle(f::FlagEmbedding) = -normal_bundle(f)
 
-"""Return the dual of the virtual relative tangent class."""
+@doc raw"""
+    cotangent_bundle(f::FlagEmbedding)
+
+Return the dual of the relative tangent class of `f`.
+"""
 cotangent_bundle(f::FlagEmbedding) = dual(tangent_bundle(f))
 
 @doc raw"""
     pullback(f::FlagEmbedding, F::AbstractBundle)
 
-Restrict a projective K-class to the flag. Expand its character in powers
-of the hyperplane line bundle by matching the first $\dim X+1$ moments.
-The integral coefficients follow from the projective bundle formula.
-The Euler sequence gives a direct formula for the ambient tangent bundle.
+Return a homogeneous representative of the pullback of the class of `F` in the ordinary Grothendieck ring.
+The class of `F` must be an integral linear combination of classes of line bundles.
+Only the ordinary class of the result is specified by `F`.
 """
 function pullback(f::FlagEmbedding, F::AbstractBundle)
   P = codomain(f)
@@ -149,21 +205,27 @@ function pullback(f::FlagEmbedding, F::AbstractBundle)
   end
   d = dim(X)
   c = lift(chern_character(F))
+  # The first d+1 moments of the Chern character determine the coefficients
+  # of the powers 1, L, ..., L^d after restriction to a d-dimensional variety.
   M = matrix(QQ, [ZZ(i)^j for j in 0:d, i in 0:d])
   moments = matrix(QQ, d + 1, 1, [factorial(ZZ(j)) * coeff(c, [j]) for j in 0:d])
   a = solve(M, moments; side=:right)
   return sum((ZZ(a[i + 1, 1]) * L^i for i in 0:d if !iszero(a[i + 1, 1])); init=0 * L)
 end
 
-"""Return the Todd class of the virtual relative tangent bundle."""
+@doc raw"""
+    todd_class(f::FlagEmbedding)
+
+Return the Todd class of the relative tangent class of `f`.
+"""
 todd_class(f::FlagEmbedding) = todd_class(tangent_bundle(f))
 
 @doc raw"""
     pushforward(f::FlagEmbedding, F::HomogeneousBundle)
 
-Return the rational K-class of the direct image by Grothendieck–Riemann–Roch
-[Ful98](@cite), Theorem 15.2. The Todd class is that of the virtual relative
-tangent bundle, the negative normal bundle for an embedding.
+Return the class of the direct image of `F` in the rational Grothendieck ring of the target.
+We compute its Chern character by the Grothendieck–Riemann–Roch theorem [Ful98](@cite), Theorem 15.2.
+The coefficient ring of the source must be `QQ`.
 """
 function pushforward(f::FlagEmbedding, F::HomogeneousBundle)
   @req parent(F) === domain(f) "Expected a bundle on the source"
@@ -174,13 +236,7 @@ end
 # Conversion to a polynomial presentation
 ###############################################################################
 
-@doc raw"""
-    _reduce_schubert(x, rows, R)
-
-Eliminate the pivots of one homogeneous Schubert vector against independent
-rows of the same degree. Each row carries the polynomial in `R` that maps to it.
-Return the remainder and a polynomial representing the part eliminated.
-"""
+# Alongside each Schubert row store a polynomial mapping to that row.
 function _reduce_schubert(x, rows, R)
   p = zero(R)
   for (w, y, f) in rows
@@ -192,15 +248,9 @@ function _reduce_schubert(x, rows, R)
   return x, p
 end
 
-@doc raw"""
-    _flag_presentation(X, classes, R, degrees)
-
-Construct the kernel of evaluation on positive-degree generators by graded
-linear algebra. Multiply each independent row by every generator, recording
-a relation on dependence. Induction on degree then reduces every monomial
-to the independent rows. The products crossing the dimension bound must
-also be included. Return the ideal and a coordinate map on Schubert classes.
-"""
+# Every monomial of positive degree is a generator times a monomial of
+# smaller degree. Thus multiplying each independent row by all generators
+# suffices to find the relations, including those above the dimension bound.
 function _flag_presentation(X, classes, R, degrees)
   d = dim(X)
   unit = one(chow_ring(X))
@@ -240,12 +290,13 @@ end
 @doc raw"""
     abstract_variety(X::WeylFlagVariety, classes; symbols, base=QQ)
 
-Convert a rational Schubert model to a polynomial `AbstractVariety` on
-the given positive-degree algebra generators. Choose distinct variable names
-with `symbols`. This finite-dimensional change of coordinates enumerates the
-basis and is intended for small flags. Use `Y(x)` or `Y(F)` on the resulting
-variety to transport classes or homogeneous bundles from `X`.
-The optional `base` extends scalars from the rationals.
+Return an `AbstractVariety` whose Chow ring is presented using the classes in `classes` as generators.
+These must be homogeneous of positive codimension and generate the rational Chow ring of `X`.
+One can specify the names of the generators using `symbols` and extend scalars to a field of characteristic zero using `base`.
+
+If `Y` is the resulting variety, `Y(x)` and `Y(F)` give the images of a Schubert class `x`
+and a homogeneous bundle `F` on `X` in this presentation.
+The computation uses a basis in every codimension.
 
 # Examples
 ```jldoctest
@@ -287,14 +338,12 @@ function abstract_variety(X::WeylFlagVariety,
   return Y
 end
 
-"""Transport a Schubert class to a polynomial presentation of the same flag."""
 function (Y::AbstractVariety)(a::SchubertChowRingElem)
   convert_class = get_attribute(Y, :schubert_coordinates)
   @req !isnothing(convert_class) "Expected a polynomial presentation of a Weyl flag"
   return convert_class(a)
 end
 
-"""Transport the rank and total Chern class to a polynomial flag presentation."""
 function (Y::AbstractVariety)(F::HomogeneousBundle)
   r = rank(F)
   return AbstractBundle(Y, Oscar.fits(Int, r) ? Int(r) : r, Y(total_chern_class(F)))
