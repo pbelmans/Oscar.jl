@@ -172,7 +172,7 @@ abstract_spinor_variety(n::IntegerUnion; kwargs...) =
   abstract_flag_variety(:D, n, n; kwargs...)
 
 @doc raw"""
-    abstract_freudenthal_variety(; base=QQ)
+    abstract_freudenthal_variety(; base=QQ, presentation=:schubert)
 
 Return the Freudenthal variety $E_7/P_7$ with the polarization given by its minimal embedding in $\mathbb P^{55}$, see [CMP08](@cite).
 
@@ -184,7 +184,7 @@ julia> dim(X), degree(X), euler_number(X)
 (27, 13110, 56)
 ```
 """
-abstract_freudenthal_variety(; base::Ring=QQ) = abstract_flag_variety(:E, 7, 7; base)
+abstract_freudenthal_variety(; kwargs...) = abstract_flag_variety(:E, 7, 7; kwargs...)
 
 _is_right_descent(w::WeylGroupElem, i::Integer) = !first(Oscar.explain_rmul(w, i))
 

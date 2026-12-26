@@ -3741,10 +3741,8 @@ function abstract_cayley_plane(;
   presentation === :schubert && return abstract_flag_variety(:E, 6, 1; base)
   @req presentation === :polynomial && base !== ZZ "Use :schubert or a rational :polynomial presentation"
   X = abstract_flag_variety(:E, 6, 1)
-  classes = [polarization(X), first(basis(X, 4)), first(basis(X, 8)), point_class(X)]
-  Y = abstract_variety(X, classes; symbols=[:H, :s4p, :s8, :p], base)
-  Y.structure_map = map(Y, abstract_projective_space(26; base), [polarization(Y)])
-  return Y
+  @req base isa AbstractAlgebra.Field && iszero(characteristic(base)) "Expected a field of characteristic zero"
+  return _exceptional_flag(X, :E, 6, [1]; base, cayley=true)
 end
 
 @doc raw"""

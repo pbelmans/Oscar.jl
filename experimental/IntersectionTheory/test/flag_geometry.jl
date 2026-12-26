@@ -316,3 +316,32 @@ end
     :C, 3, 3; base=ZZ, presentation=:polynomial
   )
 end
+
+# Check each shipped presentation against independent computations in the Weyl group.
+@testset "Exceptional flags in polynomial coordinates" begin
+  for (family, n) in ((:G, 2), (:F, 4), (:E, 6), (:E, 7), (:E, 8))
+    R = root_system(family, n)
+    for k in 1:(2^n - 1)
+      nodes = findall(i -> !iszero(k & (1 << (i - 1))), 1:n)
+      X = abstract_flag_variety(R, nodes)
+      euler_number(X) > 1152 && continue
+      Y = abstract_variety(X)
+      @test Y isa AbstractVariety
+      @test dim(Y) == dim(X)
+      @test betti_numbers(Y) == betti_numbers(X)
+      @test degree(Y) == degree(X)
+      @test euler_number(Y) == euler_number(X)
+      @test integral(point_class(Y)) == 1
+      @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
+      parts = [2; ones(Int, dim(X) - 2)]
+      @test chern_number(Y, parts) == chern_number(X, parts)
+    end
+  end
+  X = abstract_freudenthal_variety(; presentation=:polynomial)
+  @test degree(X) == 13110
+  @test euler_characteristic(OO(X, 1)) == 56
+  Y = abstract_flag_variety(:G, 2, 2; presentation=:polynomial)
+  @test dim(projective_bundle(tangent_bundle(Y))) == 9
+  @test degree(abstract_flag_variety(:E, 8, 8; presentation=:polynomial)) == 126937516885200
+  @test_throws ArgumentError abstract_flag_variety(:E, 8; presentation=:polynomial)
+end
