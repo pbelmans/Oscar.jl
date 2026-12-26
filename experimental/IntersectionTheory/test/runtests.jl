@@ -120,6 +120,11 @@ let pushforward = IntersectionTheory.pushforward
 
   @testset "Constructors" begin
 
+    # The empty partition gives the degree of the fundamental class of a point.
+    P = abstract_point()
+    @test chern_number(P) == chern_number(P, Int[]) == 1
+    @test chern_numbers(P) == [partition(Int[]) => 1]
+
     # abstract_projective_space(2)
     P2 = abstract_projective_space(2)
     h = polarization(P2)

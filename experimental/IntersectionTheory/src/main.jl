@@ -1589,13 +1589,13 @@ julia> chern_number(Q, 2, 1)
 
 ```
 """
-chern_number(X::AbstractVariety, lambda::Int...) = chern_number(X, collect(lambda))
+chern_number(X::AbstractVariety, lambda::Int...) = chern_number(X, collect(Int, lambda))
 chern_number(X::AbstractVariety, lambda::Partition) = chern_number(X, Vector(lambda))
 
 function chern_number(X::AbstractVariety, lambda::Vector{Int})
   @assert sum(lambda) == dim(X)
   c = total_chern_class(X)[1:dim(X)]
-  integral(prod([c[i] for i in lambda]))
+  integral(prod(i -> c[i], lambda; init=one(chow_ring(X))))
 end
 
 @doc raw"""
@@ -1637,7 +1637,10 @@ julia> chern_numbers(F)
 """
 function chern_numbers(X::AbstractVariety)
   c = total_chern_class(X)[1:dim(X)]
-  [lambda => integral(prod([c[i] for i in lambda])) for lambda in partitions(dim(X))]
+  return [
+    lambda => integral(prod(i -> c[i], lambda; init=one(chow_ring(X)))) for
+    lambda in partitions(dim(X))
+  ]
 end
 
 for g in [:a_hat_genus, :l_genus]
