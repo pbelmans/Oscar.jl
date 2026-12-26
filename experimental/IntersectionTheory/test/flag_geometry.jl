@@ -417,6 +417,35 @@ end
   @test integral(point_class(Y)) == 1
 end
 
+# The tower may reorder projections, but the divisor coordinates must stay in Dynkin order.
+@testset "Projection order for Borel presentations" begin
+  IT = Oscar.IntersectionTheory
+  R = root_system(:E, 7)
+  for subset in combinations(7, 4)
+    marked = collect(subset)
+    _, steps = IT._borel_steps(7, marked)
+    @test sort([s.divisor for s in steps]) == collect(1:4)
+    prefix = Int[]
+    cells = ZZ(1)
+    for s in steps
+      cells *= euler_number(s.X)
+      @test cells == minimum(
+        euler_number(abstract_flag_variety(R, [prefix; j])) for j in setdiff(marked, prefix)
+      )
+      push!(prefix, marked[s.divisor])
+      @test cells == euler_number(abstract_flag_variety(R, prefix))
+    end
+  end
+  R = root_system(cartan_matrix(:E, 7)[7:-1:1, 7:-1:1])
+  X = abstract_flag_variety(R, [1, 2, 3, 4])
+  Y = abstract_variety(X)
+  for (i, j) in enumerate(4:-1:1)
+    @test lift(Y(schubert_class(X, [j]))) == lift(gens(Y)[i])
+  end
+  @test Y(polarization(X)^2) == polarization(Y)^2
+  @test Y(chern_class(X, 3)) == chern_class(Y, 3)
+end
+
 # Changing coordinates preserves products, divisor conventions and Chern classes.
 @testset "Schubert coordinates on polynomial flags" begin
   for (family, n, nodes) in (

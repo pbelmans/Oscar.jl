@@ -145,6 +145,7 @@ struct _BorelStep
   F::_BorelFactor
   children::Vector{_BorelFactor}
   m::Int
+  divisor::Int
   X::WeylFlagVariety{QQFieldElem}
   center::Vector{QQFieldElem}
 end
@@ -157,17 +158,38 @@ function _borel_degrees(family, n)
   return [2, 8, 12, 14, 18, 20, 24, 30]
 end
 
-# At each step retain the generators for the previous Levi. This avoids
-# expanding the restrictions in the variables of the last Levi, even for the complete flag.
+# Removing a vertex gives a fibre with |W_L| / |W_{L'}| Schubert cells.
+# Minimize this index by maximizing the order of the new Levi Weyl group,
+# the product of its invariant degrees. Break ties in Dynkin diagram order.
+function _borel_order(C, marked)
+  levi = collect(1:nrows(C))
+  remaining = collect(eachindex(marked))
+  permutation = Int[]
+  while length(remaining) > 1
+    i = argmax(remaining) do j
+      # Removing vertex 8 of E8 first would require orbit sums for E7.
+      # E8/P8 itself has a precomputed presentation.
+      length(levi) == 8 && marked[j] == 8 && return 0
+      L = filter(!=(marked[j]), levi)
+      types = cartan_type(C[L, L]; check=false)
+      return prod(prod(_borel_degrees(family, r)) for (family, r) in types)
+    end
+    push!(permutation, i)
+    filter!(!=(i), remaining)
+    filter!(!=(marked[i]), levi)
+  end
+  return append!(permutation, remaining)
+end
+
+# Keep the intermediate generators, but index the divisor variables by
+# the original markings independently of the order of the projections.
 function _borel_steps(n, marked)
   C = cartan_matrix(:E, n)
   degrees = ones(Int, length(marked))
-  # We remove vertices in increasing order. The only exceptional
-  # component needed below the first step is E6, for E8 with 7 marked
-  # first. The maximal parabolics E7/P7 and E8/P8 are tabulated.
   factors = [_BorelFactor(:E, collect(1:n), 1:0)]
   steps = _BorelStep[]
-  for node in marked
+  for i in _borel_order(C, marked)
+    node = marked[i]
     a = findfirst(F -> node in F.nodes, factors)
     F = popat!(factors, a)
     m = findfirst(==(node), F.nodes)
@@ -193,7 +215,7 @@ function _borel_steps(n, marked)
     coefs =
       inv(change_base_ring(QQ, C[F.nodes, F.nodes])) *
       change_base_ring(QQ, C[F.nodes, marked])
-    push!(steps, _BorelStep(F, children, m, X, coefs[m, :]))
+    push!(steps, _BorelStep(F, children, m, i, X, coefs[m, :]))
   end
   return degrees, steps
 end
@@ -365,15 +387,15 @@ function _borel_flag(X, n, marked, order)
   degrees, steps = _borel_steps(n, marked)
   R, x = graded_polynomial_ring(QQ, :u => 1:length(degrees); weights=degrees)
   rels = _borel_relations(steps, x)
-  # Order the variables of each fibre before those of its base. Within
-  # a block the marked weight comes last, so linear terms in the higher
-  # degree generators take precedence over its powers.
-  blocks = map(eachindex(steps)) do i
-    indices = [i]
-    for G in steps[i].children
+  # Put each fibre before its base. Decreasing degrees within a block
+  # put the marked weight last, so linear terms in the higher degree
+  # generators take precedence over its powers.
+  blocks = map(steps) do step
+    indices = [step.divisor]
+    for G in step.children
       append!(indices, G.vars)
     end
-    reverse!(indices)
+    sort!(indices; by=i -> degrees[i], rev=true)
     wdegrevlex(x[indices], degrees[indices])
   end
   B, _ = quo(R, ideal(R, rels); ordering=prod(reverse(blocks)))
@@ -381,7 +403,7 @@ function _borel_flag(X, n, marked, order)
   set_polarization(Y, B(sum(x[1:length(marked)])))
   # Each original divisor restricts to the ample generator of the
   # corresponding fibre. Integrating down the tower gives a point.
-  pt = prod(inv(QQ(degree(s.X))) * x[i]^dim(s.X) for (i, s) in enumerate(steps))
+  pt = prod(inv(QQ(degree(s.X))) * x[s.divisor]^dim(s.X) for s in steps)
   set_point_class(Y, B(pt))
   function tangent(k)
     if isnothing(k)
