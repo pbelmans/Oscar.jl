@@ -278,8 +278,6 @@ function Base.isone(x::SchubertChowRingElem)
   return isone(w) && isone(c)
 end
 
-Base.hash(x::SchubertChowRingElem, h::UInt) = hash(x.terms, h)
-
 Base.copy(x::SchubertChowRingElem) = SchubertChowRingElem(parent(x), copy(x.terms))
 
 function Base.deepcopy_internal(x::SchubertChowRingElem, dict::IdDict)
@@ -788,6 +786,13 @@ end
 
 ==(x::SchubertChowRingElem, y::SchubertChowRingElem) =
   parent(x) === parent(y) && x.terms == y.terms
+
+# As for AbstractAlgebra's isequal on ring elements, dictionary keys must
+# have the same parent. A Julia scalar can compare equal via == in many rings.
+Base.isequal(::SchubertChowRingElem, ::Number) = false
+Base.isequal(::Number, ::SchubertChowRingElem) = false
+
+Base.hash(x::SchubertChowRingElem, h::UInt) = hash(x.terms, h)
 
 # Only insert Weyl elements that will no longer be mutated.
 function _add_term!(terms::_SchubertTerms{T}, w::WeylGroupElem, c::T) where {T}

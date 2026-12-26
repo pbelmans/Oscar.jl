@@ -14,6 +14,25 @@
   end
 end
 
+# Arithmetic coerces scalars, while dictionary keys distinguish their parents.
+@testset "Schubert classes as keys" begin
+  for K in (QQ, ZZ)
+    X = abstract_flag_variety(:A, 1; base=K)
+    A = chow_ring(X)
+    B = chow_ring(abstract_flag_variety(root_system(X); base=K))
+    for c in (0, 1, big(-3), 2//1, ZZ(4), QQ(5))
+      a = A(c)
+      @test a == c && c == a
+      @test !isequal(a, c) && !isequal(c, a)
+      @test !isequal(a, B(c))
+      @test length(Set(Any[a, c, B(c), deepcopy(a)])) == 3
+    end
+    h = polarization(X)
+    @test Dict(1 + h => 2)[h + 1] == 2
+    @test hash(1 + h) == hash(h + 1)
+  end
+end
+
 function Oscar.ConformanceTests.generate_element(A::SchubertChowRing)
   X = WeylFlagVariety(A)
   return A(rand(-2:2)) + rand(-2:2) * polarization(X) + rand(-2:2) * point_class(X)
