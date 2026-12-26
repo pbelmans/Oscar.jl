@@ -444,6 +444,30 @@ end
   end
 end
 
+# Compare the weak-order enumeration with the minimal elements of all cosets.
+@testset "Schubert bases by simple reflections" begin
+  for (R, marked) in (
+    (root_system(:A, 3), [1, 2, 3]),
+    (root_system(:B, 3), [1, 3]),
+    (root_system(:C, 3), [2]),
+    (root_system(:D, 4), [4]),
+    (root_system(:G, 2), [1]),
+    (root_system(:A, 2), Int[]),
+  )
+    X = abstract_flag_variety(R, marked)
+    W = weyl_group(R)
+    levi = gens(W)[setdiff(1:rank(R), marked)]
+    indices = [w for w in W if all(s -> length(w*s) > length(w), levi)]
+    sort!(indices; by=word)
+    B = basis(X)
+    @test length.(B) == betti_numbers(X)
+    for k in 0:dim(X)
+      expected = [schubert_class(X, w) for w in indices if length(w) == k]
+      @test basis(X, k) == B[k + 1] == expected
+    end
+  end
+end
+
 @testset "Weyl indices and restrictions" begin
   # Tymoczko, arXiv:1309.0254, Examples 1 and 5, Propositions 2–6.
   W = weyl_group(:A, 2)

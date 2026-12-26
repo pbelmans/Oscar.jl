@@ -763,6 +763,19 @@ irrespective of the Chevalley multiplicities.
 _next_level(A::SchubertChowRing, level) =
   Set{WeylGroupElem}(v for w in level for (v, _) in _covers(A, w))
 
+# Every suffix of a reduced word for a minimal representative is again
+# minimal. For enumeration it therefore suffices to prepend simple reflections.
+# Chevalley's formula and the upper interval of a given index need all covers.
+function _next_weak_level(A::SchubertChowRing, level)
+  next = Set{WeylGroupElem}()
+  simple = gens(weyl_group(A.roots))
+  for u in level, s in simple
+    v = s*u
+    length(v) > length(u) && _is_minimal(A, v) && push!(next, v)
+  end
+  return next
+end
+
 @doc raw"""
     _schubert_indices(X, k) -> Vector{WeylGroupElem}
 
@@ -777,7 +790,7 @@ function _schubert_indices(X::WeylFlagVariety, k::IntegerUnion)
   A = chow_ring(X)
   level = Set([one(weyl_group(X))])
   for _ in 1:min(k, dim(X) - k)
-    level = _next_level(A, level)
+    level = _next_weak_level(A, level)
   end
   indices = 2k > dim(X) ? [_dual_index(A, w) for w in level] : collect(level)
   return sort!(indices; by=word)
@@ -795,7 +808,7 @@ function _schubert_indices(X::WeylFlagVariety)
   d = dim(X)
   levels = [[one(weyl_group(X))]]
   for _ in 1:div(d, 2)
-    level = _next_level(A, last(levels))
+    level = _next_weak_level(A, last(levels))
     push!(levels, sort!(collect(level); by=word))
   end
   for k in cld(d, 2):-1:1
