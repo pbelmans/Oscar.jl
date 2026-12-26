@@ -347,6 +347,7 @@ function abstract_variety(X::WeylFlagVariety,
   end
   B, _ = quo(R, I)
   Y = AbstractVariety(dim(X), B)
+  set_attribute!(Y, :schubert_model, X)
   set_attribute!(Y, :schubert_coordinates, Base.ComposedFunction(B, coordinates))
   set_polarization(Y, Y(polarization(X)))
   set_point_class(Y, Y(point_class(X)))

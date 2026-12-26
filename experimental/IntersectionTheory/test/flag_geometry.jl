@@ -345,3 +345,49 @@ end
   @test degree(abstract_flag_variety(:E, 8, 8; presentation=:polynomial)) == 126937516885200
   @test_throws ArgumentError abstract_flag_variety(:E, 8; presentation=:polynomial)
 end
+
+# Changing coordinates preserves products, divisor conventions and Chern classes.
+@testset "Schubert coordinates on polynomial flags" begin
+  for (family, n, nodes) in (
+    (:A, 3, [2]), (:A, 3, [1, 3]), (:B, 3, [2, 3]), (:C, 3, [3]), (:D, 4, [1]),
+    (:D, 4, [3]), (:D, 4, [4]), (:D, 4, [3, 4]),
+    (:G, 2, [1, 2]), (:F, 4, [4]), (:E, 6, [1]),
+  )
+    X = abstract_flag_variety(family, n, nodes)
+    Y = abstract_variety(X)
+    @test schubert_model(Y) === X
+    @test Y(polarization(X)) == polarization(Y)
+    @test Y(canonical_class(X)) == canonical_class(Y)
+    @test Y(total_chern_class(X)) == total_chern_class(Y)
+    @test Y(tangent_bundle(X)) == tangent_bundle(Y)
+    @test Y(point_class(X)) == point_class(Y)
+    @test Y(zero(chow_ring(X))) == 0
+    @test_throws ArgumentError Y(polarization(abstract_flag_variety(family, n, nodes)))
+    for k in 0:dim(X)
+      for a in basis(X, k)
+        @test Y(a * polarization(X)) == Y(a) * polarization(Y)
+      end
+    end
+  end
+  Y = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  X = schubert_model(Y)
+  F = Y(homogeneous_bundle(X, [1, 0, 0]))
+  @test F == dual(first(tautological_bundles(Y)))
+  @test integral(top_chern_class(symmetric_power(F, 3))) == 27
+  @test_throws ArgumentError schubert_model(abstract_projective_space(1))
+  Q = abstract_variety(X, [polarization(X), first(basis(X, 2))])
+  @test schubert_model(Q) === X
+  Z = abstract_cayley_plane(; presentation=:polynomial)
+  W = schubert_model(Z)
+  @test Z(first(basis(W, 8))) == gens(Z)[3]
+  P = abstract_flag_variety(:A, 1)
+  L = abstract_variety(P)
+  V = OO(P, -1) + OO(P, 1)
+  @test V != 2 * OO(P)
+  @test L(V) == 2 * OO(L)
+  @test L(1 + polarization(P)) == 1 + polarization(L)
+  R = root_system(cartan_matrix(:E, 8)[8:-1:1, 8:-1:1])
+  E = abstract_flag_variety(R, 1)
+  B = abstract_variety(E)
+  @test B(chern_class(E, 6)) == chern_class(B, 6)
+end

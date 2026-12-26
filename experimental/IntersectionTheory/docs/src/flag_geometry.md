@@ -216,7 +216,26 @@ julia> dim(X), degree(X), euler_number(X)
 For the Cayley plane the separate constructor `abstract_cayley_plane(; presentation=:polynomial)`
 retains the four generators $H,\sigma'_4,\sigma_8,p$ of [IM05](@cite).
 
-In general we specify homogeneous generators of positive degree for the Chow ring with rational coefficients.
+The function `schubert_model` gives us access to the Schubert basis of such a flag variety.
+For example, consider the two classes $s,t$ of codimension $4$ on the Cayley plane.
+We can compute their product in either presentation.
+
+```jldoctest
+julia> Y = abstract_flag_variety(:E, 6, 1; presentation=:polynomial);
+
+julia> X = schubert_model(Y); s, t = basis(X, 4);
+
+julia> Y(s*t) == Y(s)*Y(t)
+true
+
+julia> integral(Y(s)^4), integral(Y(t)^4)
+(3, 9)
+```
+
+The change of basis is computed separately in each codimension as it is needed.
+In the same way, `Y(F)` gives the underlying abstract bundle of a homogeneous bundle `F` on `X`.
+
+We can also choose our own homogeneous generators of positive degree for the Chow ring with rational coefficients.
 The resulting `AbstractVariety` can be used to transport classes and bundles to this presentation.
 For example, we can form the projective bundle associated to the dual of the tautological subbundle on $\mathrm{Gr}(2,4)$.
 
@@ -358,6 +377,7 @@ pushforward(::FlagEmbedding, ::HomogeneousBundle)
 pullback_morphism(::FlagEmbedding)
 pushforward_morphism(::FlagEmbedding)
 abstract_variety(::WeylFlagVariety)
+schubert_model(::AbstractVariety)
 abstract_variety(::WeylFlagVariety, ::AbstractVector{<:SchubertChowRingElem})
 ```
 

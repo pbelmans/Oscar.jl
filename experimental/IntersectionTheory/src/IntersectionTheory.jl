@@ -87,6 +87,7 @@ export pushforward
 export pushforward_morphism
 export schubert_class
 export schubert_classes
+export schubert_model
 export schur_functor
 export section_class
 export segre_class
@@ -226,6 +227,7 @@ export pushforward
 export pushforward_morphism
 export schubert_class
 export schubert_classes
+export schubert_model
 export schur_functor
 export section_class
 export segre_class
