@@ -931,6 +931,109 @@ end
 """Subtract classes belonging to the same parent."""
 -(x::SchubertChowRingElem, y::SchubertChowRingElem) = x + (-y)
 
+###############################################################################
+# Units and exact division
+###############################################################################
+
+# The positive-degree ideal is nilpotent and the coefficient ring is a domain.
+Oscar.is_unit(x::SchubertChowRingElem) = is_unit(constant_coefficient(x))
+Oscar.is_nilpotent(x::SchubertChowRingElem) = iszero(constant_coefficient(x))
+Oscar.is_zero_divisor(x::SchubertChowRingElem) = is_nilpotent(x)
+
+function Oscar.is_zero_divisor_with_annihilator(x::SchubertChowRingElem)
+  is_zero_divisor(x) && return true, point_class(WeylFlagVariety(parent(x)))
+  return false, zero(parent(x))
+end
+
+function Oscar.is_invertible_with_inverse(x::SchubertChowRingElem)
+  is_unit(x) || return false, zero(parent(x))
+  return true, inv(x)
+end
+
+# If y has nonzero constant term c, multiplication by y is triangular
+# with diagonal c. Over ZZ each step must be exact, even when c is not a unit.
+function _divide_regular(x::SchubertChowRingElem, y::SchubertChowRingElem, c)
+  A = parent(x)
+  q = zero(A)
+  scalar = is_constant(y)
+  cache = _RestrictionCache()
+  while !iszero(x)
+    part = scalar ? copy(x) : x[minimum(length, keys(x.terms))]
+    for (w, a) in part.terms
+      ok, b = divides(a, c)
+      ok || return false, zero(A)
+      part.terms[w] = b
+    end
+    scalar && return true, part
+    merge!(q.terms, part.terms)
+    x -= _schubert_product(part, y, cache)
+  end
+  return true, q
+end
+
+# For a zero divisor the quotient need not be unique. Solve in the Schubert
+# basis over the original coefficient ring, omitting columns killed by degree.
+function _divide_nilpotent(x::SchubertChowRingElem, y::SchubertChowRingElem)
+  A = parent(x)
+  X = WeylFlagVariety(A)
+  k = minimum(length, keys(y.terms))
+  minimum(length, keys(x.terms)) < k && return false, zero(A)
+  degrees = if is_homogeneous(y)
+    sort!(unique(length(w) - k for w in keys(x.terms)))
+  else
+    0:(dim(X) - k)
+  end
+  indices = [w for i in degrees for w in _schubert_indices(X, i)]
+  cache = _RestrictionCache()
+  images = [_schubert_product(schubert_class(X, w), y, cache) for w in indices]
+  rows = Dict(w => i for (i, w) in enumerate(keys(x.terms)))
+  for z in images, w in keys(z.terms)
+    get!(rows, w, length(rows) + 1)
+  end
+  M = zero_matrix(base(X), length(rows), length(indices))
+  rhs = zero_matrix(base(X), length(rows), 1)
+  for (j, z) in enumerate(images), (w, a) in z.terms
+    M[rows[w], j] = a
+  end
+  for (w, a) in x.terms
+    rhs[rows[w], 1] = a
+  end
+  ok, v = can_solve_with_solution(M, rhs; side=:right)
+  ok || return false, zero(A)
+  q = zero(A)
+  for (j, w) in enumerate(indices)
+    a = v[j, 1]
+    iszero(a) || _add_term!(q.terms, w, a)
+  end
+  return true, q
+end
+
+function Oscar.divides(x::SchubertChowRingElem, y::SchubertChowRingElem)
+  @req parent(x) === parent(y) "Incompatible Chow rings"
+  iszero(x) && return true, zero(parent(x))
+  iszero(y) && return false, zero(parent(x))
+  x == y && return true, one(parent(x))
+  c = constant_coefficient(y)
+  iszero(c) && return _divide_nilpotent(x, y)
+  return _divide_regular(x, y, c)
+end
+
+@doc raw"""
+    divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check=true)
+
+Return a class `q` such that `q*y == x`, or throw an error if no such class
+exists or `y` is zero. Division by a scalar is coefficientwise.
+If `y` has zero constant coefficient, the quotient need not be unique.
+In this case solving for a quotient can require a dense matrix on the
+Schubert basis and is only practical for small flags.
+"""
+function Oscar.divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check::Bool=true)
+  iszero(y) && throw(DivideError())
+  ok, q = divides(x, y)
+  ok || error("Division is not exact in divexact")
+  return q
+end
+
 @doc raw"""
     _RestrictionColumn
 
@@ -1080,12 +1183,12 @@ function _schubert_product(x::SchubertChowRingElem, y::SchubertChowRingElem, cac
 end
 
 @doc raw"""
-Compute a nonnegative integral power in the Chow ring.
+Compute an integral power in the Chow ring. Negative powers require a unit.
 For divisors use Chevalley steps below the top and the Weyl dimension formula at the top.
 For general classes use binary powering. See [Algorithms and practical limits](@ref).
 """
 function ^(x::SchubertChowRingElem, n::Integer)
-  @req n >= 0 "Expected a nonnegative exponent"
+  n < 0 && return inv(x)^(-ZZ(n))
   iszero(n) && return one(parent(x))
   isone(n) && return copy(x)
   if all(w -> length(w) == 1, keys(x.terms))

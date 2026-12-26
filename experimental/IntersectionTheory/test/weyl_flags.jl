@@ -14,17 +14,51 @@
   end
 end
 
-# Test the coefficient ring and the codimension grading.
+function Oscar.ConformanceTests.generate_element(A::SchubertChowRing)
+  X = WeylFlagVariety(A)
+  return A(rand(-2:2)) + rand(-2:2)*polarization(X) + rand(-2:2)*point_class(X)
+end
+
+# Test arithmetic and grading over both coefficient rings, including nonunits.
 @testset "Schubert Chow ring interface" begin
   for K in (QQ, ZZ)
     X = abstract_lagrangian_grassmannian(ZZ(3); base=K)
     A = chow_ring(X)
     h = polarization(X)
     s = only(basis(X, ZZ(2)))
+    Oscar.ConformanceTests.test_Ring_interface(A; reps=3)
     @test coefficient_ring(A) === coefficient_ring(h) === K
     @test coefficient_ring_type(A) == coefficient_ring_type(typeof(h)) == typeof(K)
+    @test h^2/2 == divexact(h^2, ZZ(2)) == s
+    @test divexact(h^2, A(2); check=false) == s
+    @test divexact(h^2, h)*h == h^2
+    @test divexact(h^2 + h^3, h + h^2)*(h + h^2) == h^2 + h^3
+    @test divexact((2 + h)*(1 - s), 2 + h) == 1 - s
+    @test !first(divides(one(A), h))
+    @test !first(divides(h, zero(A)))
+    @test first(divides(zero(A), zero(A)))
+    @test_throws DivideError divexact(h, 0)
+    @test_throws DivideError divexact(zero(A), zero(A))
+    @test_throws ArgumentError divexact(h, polarization(abstract_lagrangian_grassmannian(3)))
     @test is_constant(A(2)) && is_constant(zero(A)) && !is_constant(1 + h)
     @test constant_coefficient(2 + h) == K(2)
+    @test is_unit(1 - h) && !is_unit(h)
+    @test inv(1 - h) == sum(h^i for i in 0:dim(X))
+    @test (1 + h)^(-2) * (1 + h)^2 == 1
+    @test is_invertible_with_inverse(1 + h) == (true, inv(1 + h))
+    @test !first(is_invertible_with_inverse(h))
+    @test is_nilpotent(h + s) && !is_nilpotent(2 + h)
+    @test is_zero_divisor_with_annihilator(h) == (true, point_class(X))
+    @test !is_zero_divisor(A(2))
+    @test is_unit(A(2)) == (K === QQ)
+    if K === ZZ
+      @test_throws ErrorException divexact(h, 2)
+      @test !first(divides(s, h))
+    else
+      @test h/2 == QQ(1, 2)*h
+      @test divexact(s, h) == h/2
+    end
+
     x = 1 + h - s
     @test isempty(homogeneous_components(zero(A)))
     @test homogeneous_components(x) == Dict(degree(a) => a for a in (one(A), h, -s))

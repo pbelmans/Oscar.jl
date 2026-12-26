@@ -314,6 +314,7 @@ degree(::Type{Int}, ::SchubertChowRingElem)
 homogeneous_component(::SchubertChowRingElem, ::Oscar.IntegerUnion)
 homogeneous_component(::SchubertChowRingElem, ::FinGenAbGroupElem)
 homogeneous_components(::SchubertChowRingElem)
+divexact(::SchubertChowRingElem, ::SchubertChowRingElem)
 ```
 
 ### Bases and integration
