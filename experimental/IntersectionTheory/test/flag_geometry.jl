@@ -328,6 +328,12 @@ end
       Y = abstract_variety(X)
       @test Y isa AbstractVariety
       @test dim(Y) == dim(X)
+      @test schubert_model(Y) === X
+      @test isone(lift(chern_class(Y, 0)))
+      c = -canonical_class(X)
+      @test lift(chern_class(Y, 1)) == sum(
+        coeff(c, weyl_group(X)([j])) * lift(s) for (j, s) in zip(nodes, gens(Y))
+      )
       @test betti_numbers(Y) == betti_numbers(X)
       @test degree(Y) == degree(X)
       @test euler_number(Y) == euler_number(X)

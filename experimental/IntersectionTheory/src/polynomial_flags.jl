@@ -53,7 +53,7 @@ function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
   degrees = length.(words)
   R, x = graded_polynomial_ring(QQ, :s => 1:length(degrees); weights=degrees)
   rels = [_flag_polynomial(R, r) for r in data["relations"]]
-  chern = _flag_polynomial(R, data["chern"])
+  factors = [_flag_polynomial(R, c) for c in data["chern"]]
   if cayley
     # Keep the four generators of abstract_cayley_plane. In the notation
     # of IM05, Section 5, sigma_8 = 2(sigma'_4)^2 - (sigma''_4)^2.
@@ -62,26 +62,28 @@ function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
     extend = hom(R, S, [H, s])
     rels = extend.(rels)
     push!(rels, a - 2 * s^2 + (H^4 - s)^2, 78 * p - H^16)
-    chern = extend(chern)
+    factors = extend.(factors)
     R, x = S, y
   end
   B, _ = quo(R, ideal(R, rels))
   Y = AbstractVariety(dim(X), B)
   H = B(sum(x[i] for i in eachindex(degrees) if degrees[i] == 1))
   set_polarization(Y, H)
-  c = B(chern)
-  T = AbstractBundle(Y, dim(X), c)
+  # Multiplying the Chern classes of the Levi summands can require a
+  # large Groebner basis. Keep them factored until they are needed.
+  T = AbstractBundle(Y, dim(X), B.(factors))
   set_attribute!(Y, :alg, true)
   if cayley
     set_point_class(Y, B(last(x)))
     set_tangent_bundle(Y, T)
     set_structure_map(Y, map(Y, abstract_projective_space(26; base), [H]))
   else
-    # The integral of the top Chern class is the number of Schubert cells.
-    set_point_class(Y, inv(QQ(euler_number(X))) * c[dim(X)])
+    # Normalize the point using the degree from the Weyl dimension formula.
+    set_point_class(Y, B(inv(QQ(degree(X))) * lift(H)^dim(X)))
     # The relative tangent bundle over a point is T itself. Avoid computing
     # its full Chern character in the constructor for AbstractVarietyMap.
-    projection = map(Y, abstract_point(), [Y(0)])
+    P = abstract_point()
+    projection = AbstractVarietyMap(Y, P, hom(chow_ring(P), B, [zero(B)]; check=false))
     projection.T = T
     set_structure_map(Y, projection)
     set_tangent_bundle(Y, T)

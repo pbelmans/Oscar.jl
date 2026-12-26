@@ -117,7 +117,7 @@ mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
   parent::V
   rank::RingElement
   ch::MPolyDecRingOrQuoElem
-  chern::MPolyDecRingOrQuoElem
+  chern::Union{MPolyDecRingOrQuoElem,Vector{<:MPolyQuoRingElem}}
 
   function AbstractBundle(X::V, ch::MPolyDecRingOrQuoElem) where {V<:AbstractVarietyT}
     ch = simplify(ch)
@@ -130,7 +130,7 @@ mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
   end
 
   function AbstractBundle(
-    X::V, r::RingElement, c::MPolyDecRingOrQuoElem
+    X::V, r::RingElement, c::Union{MPolyDecRingOrQuoElem,Vector{<:MPolyQuoRingElem}}
   ) where {V<:AbstractVarietyT}
     F = new{V}(X, r)
     F.chern = c

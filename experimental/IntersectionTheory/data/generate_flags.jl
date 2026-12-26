@@ -1,6 +1,6 @@
 # Regenerate with julia --project=. experimental/IntersectionTheory/data/generate_flags.jl
 # The full restriction matrix has one row and column per Schubert class.
-# Include all exceptional flags up to the size of the complete F4 flag.
+# Supply names such as E7_3 and E8_1 to regenerate individual presentations.
 using Oscar
 using Oscar.IntersectionTheory
 import CodecZlib
@@ -27,7 +27,12 @@ function flag_restrictions(X)
   D = prod(b -> ZZ(height(b)), positive_roots(R))
   scales = ZZRingElem[]
   res = zero_matrix(ZZ, n, n)
-  c = zero_matrix(ZZ, n, dim(X) + 1)
+  # A Levi reflection preserves the coefficients at the marked nodes.
+  # Each block gives a factor of the total Chern class of the tangent
+  # bundle. We only need the degrees through the rank of that block.
+  blocks = unique([roots[i, A.marked] for i in axes(roots, 1)])
+  slices = [findall(i -> roots[i, A.marked] == b, axes(roots, 1)) for b in blocks]
+  c = [zero_matrix(ZZ, n, length(I) + 1) for I in slices]
   _, t = polynomial_ring(ZZ, :t)
   for (j, w) in enumerate(indices)
     q, heights = IT._fixed_point(C, w)
@@ -35,101 +40,150 @@ function flag_restrictions(X)
     for i in 1:j
       res[i, j] = r[i]
     end
-    s = prod(1 + a * t for a in roots * q)
-    push!(scales, divexact(D, leading_coefficient(s)))
-    for k in 0:dim(X)
-      c[j, k + 1] = coeff(s, k)
+    values = roots * q
+    push!(scales, divexact(D, prod(ZZ, values)))
+    for (l, I) in enumerate(slices)
+      s = prod(1 + values[i] * t for i in I)
+      for k in 0:length(I)
+        c[l][j, k + 1] = coeff(s, k)
+      end
     end
   end
   return (; indices, duals, levels, res, c, scales, D)
 end
 
-# Pair a homogeneous expression with the dual Schubert classes. The total
-# codimension is dim(X), so the equivariant integrals are constant.
-function schubert_coordinates(X, data, k, values)
-  x = zero(chow_ring(X))
-  weighted = [v * a for (v, a) in zip(values, data.scales)]
-  for i in data.levels[k + 1]
-    row = data.duals[i]
-    a = ZZ(0)
-    for j in row:length(weighted)
-      a = addmul!(a, weighted[j], data.res[row, j])
+# Pair with the dual Schubert classes. All integrands are of top degree,
+# so specializing the roots to their heights leaves the integral unchanged.
+function coordinates(data, k, exps, generators)
+  level = data.levels[k + 1]
+  n = length(data.indices)
+  # The last columns give the Chern classes of the blocks of rank at least k.
+  components = filter(m -> ncols(m) > k, data.c)
+  values = zero_matrix(ZZ, n, length(exps) + length(components))
+  for j in 1:n
+    for (i, v) in enumerate(exps)
+      a = data.scales[j]
+      for (t, g) in enumerate(generators)
+        iszero(v[t]) || (a *= data.res[g, j]^v[t])
+      end
+      values[j, i] = a
     end
-    if !iszero(a)
-      x.terms[data.indices[i]] = QQ(divexact(a, data.D))
+    for (t, c) in enumerate(components)
+      values[j, length(exps) + t] = data.scales[j] * c[j, k + 1]
     end
   end
-  return x
+  rows = data.duals[level]
+  cols = minimum(rows):n
+  pairing = data.res[rows, cols] * values[cols, :]
+  return divexact(pairing, data.D)
 end
 
-# Traverse the monomials by weighted degree, breaking ties by lexicographic
-# order starting with the last variable. A dependent monomial is the leading
-# term of a relation. Its multiples need not be considered again.
+# Select the new relations in each degree modulo multiples of those of
+# lower degree. This avoids computing a full Groebner basis just to remove
+# redundant relations. The monomials in the matrices all have degree <= h.
+function minimal_relations(R, relations)
+  result = elem_type(R)[]
+  for k in sort!(unique(degree(Int, f) for f in relations))
+    columns = elem_type(R)[
+      f * m for f in result for m in Oscar.monomial_basis(R, k - degree(Int, f))
+    ]
+    old = length(columns)
+    append!(columns, filter(f -> degree(Int, f) == k, relations))
+    if iszero(old)
+      append!(result, columns)
+      continue
+    end
+    rows = Dict{Vector{Int},Int}()
+    for f in columns, (_, v) in coefficients_and_exponents(f)
+      get!(rows, v, length(rows) + 1)
+    end
+    A = zero_matrix(QQ, length(rows), length(columns))
+    for (j, f) in enumerate(columns), (a, v) in coefficients_and_exponents(f)
+      A[rows[v], j] = a
+    end
+    r, E = rref(A)
+    j = 0
+    for i in 1:r
+      j += 1
+      while iszero(E[i, j])
+        j += 1
+      end
+      j > old && push!(result, columns[j])
+    end
+  end
+  return result
+end
+
+# Use the same weighted degree reverse lexicographic order as the quotient.
+# Reduce one integer matrix in each degree. The first independent columns
+# are the standard monomials. Complete these by Schubert classes if needed.
 function flag_data(X)
   data = flag_restrictions(X)
-  # The rational Borel presentation has at most rank(G) generators.
+  # In Borel's presentation the relations are basic Weyl invariants.
+  # Their largest degree is the Coxeter number h. Passing to minimal
+  # generators just eliminates generator-relation pairs of the same degree.
+  h = 1 + maximum(Int(height(a)) for a in positive_roots(root_system(X)))
   R, vars = polynomial_ring(QQ, :x => 1:rank(root_system(X)))
   polys = [[one(R)]]
   generators = Int[]
   degrees = Int[]
   leading = Vector{Int}[]
   relations = elem_type(R)[]
-  chern = one(R)
-  for k in 1:(2 * dim(X))
+  chern = [one(R) for c in data.c]
+  for k in 1:max(h, maximum(ncols, data.c) - 1)
     candidates = Set{elem_type(R)}()
     for (j, d) in enumerate(degrees)
       for m in polys[k - d + 1]
         push!(candidates, m * vars[j])
       end
     end
+    exps = [exponent_vector(m, 1) for m in candidates]
+    filter!(v -> !any(u -> all(i -> u[i] <= v[i], eachindex(v)), leading), exps)
+    sort!(exps; by=reverse, rev=true)
     push!(polys, elem_type(R)[])
-    rows = Tuple{WeylGroupElem,elem_type(chow_ring(X)),elem_type(R)}[]
-    for v in sort!([exponent_vector(m, 1) for m in candidates]; by=reverse)
-      any(u -> all(u .<= v), leading) && continue
-      m = monomial(R, v)
-      x = zero(chow_ring(X))
-      if k <= dim(X)
-        values = [ZZ(1) for _ in data.indices]
-        for (i, g) in enumerate(generators)
-          iszero(v[i]) && continue
-          for j in eachindex(values)
-            values[j] *= data.res[g, j]^v[i]
-          end
+    if k > dim(X)
+      append!(relations, [monomial(R, v) for v in exps])
+      append!(leading, exps)
+      continue
+    end
+    C = coordinates(data, k, exps, generators)
+    level = data.levels[k + 1]
+    b = length(level)
+    m = length(exps)
+    # The identity columns index Schubert classes, in word order.
+    mat = hcat(C[:, 1:m], identity_matrix(ZZ, b), C[:, (m + 1):end])
+    r, reduced, den = rref(mat)
+    @assert r == b
+    basis = polys[end]
+    for j in 1:(m + b)
+      i = length(basis) + 1
+      if i <= b && !iszero(reduced[i, j])
+        if j <= m
+          push!(basis, monomial(R, exps[j]))
+        else
+          push!(generators, level[j - m])
+          push!(degrees, k)
+          push!(basis, vars[length(generators)])
         end
-        x = schubert_coordinates(X, data, k, values)
-      end
-      z, p = IT._reduce_schubert(x, rows, R)
-      if iszero(z)
-        push!(relations, m - p)
-        push!(leading, v)
-      else
-        push!(polys[end], m)
-        w = argmin(word, keys(z.terms))
-        a = inv(z.terms[w])
-        push!(rows, (w, a * z, a * (m - p)))
+      elseif j <= m
+        push!(leading, exps[j])
+        if k <= h
+          p = monomial(R, exps[j])
+          for (s, a) in enumerate(basis)
+            p -= QQ(reduced[s, j], den) * a
+          end
+          push!(relations, p)
+        end
       end
     end
-    k > dim(X) && continue
-    # Complete the span of products in this degree by Schubert classes.
-    for i in data.levels[k + 1]
-      length(rows) == length(data.levels[k + 1]) && break
-      w = data.indices[i]
-      z, p = IT._reduce_schubert(schubert_class(X, w), rows, R)
-      iszero(z) && continue
-      push!(generators, i)
-      push!(degrees, k)
-      m = vars[length(generators)]
-      push!(polys[end], m)
-      pivot = argmin(word, keys(z.terms))
-      a = inv(z.terms[pivot])
-      push!(rows, (pivot, a * z, a * (m - p)))
+    j = m + b
+    for (t, c) in enumerate(data.c)
+      k >= ncols(c) && continue
+      j += 1
+      for (s, a) in enumerate(basis)
+        chern[t] += QQ(reduced[s, j], den) * a
+      end
     end
-    c = schubert_coordinates(
-      X, data, k, [data.c[j, k + 1] for j in eachindex(data.indices)]
-    )
-    z, p = IT._reduce_schubert(c, rows, R)
-    @assert iszero(z)
-    chern += p
   end
   words = [Int.(word(data.indices[i])) for i in generators]
   # Keep a minimal homogeneous generating set for the ideal. Coefficients
@@ -138,36 +192,34 @@ function flag_data(X)
     (string(numerator(a)), string(denominator(a)), v[1:length(words)]) for
     (a, v) in coefficients_and_exponents(f)
   ]
-  S, _ = grade(R, [degrees; ones(Int, length(vars) - length(degrees))])
-  rels = minimal_generating_set(ideal(S, S.(relations)))
+  S, y = graded_polynomial_ring(QQ, :s => 1:length(degrees); weights=degrees)
+  project = hom(R, S, [y; fill(zero(S), length(vars) - length(y))])
+  rels = minimal_relations(S, project.(relations))
   @assert length(rels) == length(words)
-  return (; words, relations=encode.(rels), chern=encode(chern))
+  return (; words, relations=encode.(rels), chern=encode.(chern))
 end
 
-function generate_flags()
+function generate_flags(names)
   mkpath(output_dir)
   for (family, n) in ((:G, 2), (:F, 4), (:E, 6), (:E, 7), (:E, 8))
     R = root_system(family, n)
     for k in 1:(2^n - 1)
       nodes = findall(i -> !iszero(k & (1 << (i - 1))), 1:n)
-      X = abstract_flag_variety(R, nodes)
-      euler_number(X) > 1152 && continue
       name = string(family, n, "_", join(nodes))
+      X = abstract_flag_variety(R, nodes)
+      if isempty(names)
+        euler_number(X) > 1152 && continue
+      else
+        name in names || continue
+      end
       @info "Computing $name" cells = euler_number(X)
       data = flag_data(X)
       path = joinpath(output_dir, name * ".json.gz")
       open(CodecZlib.GzipCompressorStream, path, "w") do io
-        println(io, "{")
-        println(io, "  \"words\": ", JSON.json(data.words), ",")
-        for (field, values) in (("relations", data.relations), ("chern", data.chern))
-          println(io, "  \"$field\": [")
-          println(io, "    ", join(JSON.json.(values), ",\n    "))
-          println(io, field == "chern" ? "  ]" : "  ],")
-        end
-        println(io, "}")
+        JSON.json(io, data)
       end
     end
   end
 end
 
-generate_flags()
+generate_flags(ARGS)
