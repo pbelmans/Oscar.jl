@@ -25,8 +25,10 @@ rank(E::IsotropicBundle) = rank(E.bundle)
 """Check the rank, coefficients and necessary self-duality condition for a form."""
 function _check_form(F::AbstractBundle)
   @req base(parent(F)) === QQ "Isotropic flag bundles require a rational base"
-  @req rank(F) isa Int && rank(F) > 0 "Expected positive integral rank"
-  @req all(i -> iszero(chern_class(F, i)), 1:2:rank(F)) "Odd Chern classes must vanish"
+  r = rank(F)
+  @req r isa IntegerUnion && 0 < r <= typemax(Int) "Expected a positive rank fitting in Int"
+  d = min(Int(r), dim(parent(F)))
+  @req all(i -> iszero(chern_class(F, i)), 1:2:d) "Odd Chern classes must vanish"
 end
 
 @doc raw"""
@@ -58,7 +60,7 @@ function orthogonal_bundle(F::AbstractBundle; euler_class=nothing)
     return IsotropicBundle(F, false, nothing)
   end
   @req !isnothing(euler_class) "Specify the Euler class of the oriented quadratic bundle"
-  n = div(rank(F), 2)
+  n = div(Int(rank(F)), 2)
   e = chow_ring(parent(F))(euler_class)
   @req e == e[n] && e^2 == (-1)^n * top_chern_class(F) "Incompatible Euler class"
   return IsotropicBundle(F, false, e)
@@ -85,7 +87,7 @@ function _isotropic_ring(E::IsotropicBundle, dims, component, symbol)
   A = chow_ring(parent(E))
   P = A isa MPolyQuoRing ? base_ring(A) : A
   ranks = diff([0; dims])
-  n = div(rank(E), 2)
+  n = div(Int(rank(E)), 2)
   m = n - last(dims)
   oriented = !isnothing(E.euler)
   names = reduce(vcat, [_parse_symbol(symbol, i, 1:r) for (i, r) in enumerate(ranks)])
@@ -200,11 +202,12 @@ julia> pushforward(p, polarization(p)^3)
 """
 function flag_bundle(
   E::IsotropicBundle,
-  dims::AbstractVector{<:Integer};
+  dims::AbstractVector{<:IntegerUnion};
   component::Symbol=:plus,
   symbol::String="c",
 )
-  n = div(rank(E), 2)
+  r = Int(rank(E))
+  n = div(r, 2)
   @req !isempty(dims) && issorted(dims) && allunique(dims) &&
     1 <= first(dims) <= last(dims) <= n "Expected strictly increasing isotropic dimensions"
   maximal = !isnothing(E.euler) && last(dims) == n
@@ -215,10 +218,10 @@ function flag_bundle(
   X = parent(E)
   d = last(ds)
   equations = div(d*(E.alternating ? d-1 : d+1), 2)
-  relative_dim = sum(r*(rank(E)-i) for (r, i) in zip(ranks, ds)) - equations
+  relative_dim = sum(s*(r-i) for (s, i) in zip(ranks, ds)) - equations
   Y = AbstractVariety(dim(X)+relative_dim, B)
   Y.bundles = [AbstractBundle(Y, r, a) for (r, a) in zip(ranks, classes)]
-  T = _isotropic_tangent(E, Y.bundles, AbstractBundle(Y, rank(E), c))
+  T = _isotropic_tangent(E, Y.bundles, AbstractBundle(Y, r, c))
   # The integral of the top relative Chern class is the Weyl group index.
   cells = divexact(
     ZZ(2)^(d-maximal)*factorial(ZZ(n)),
@@ -238,5 +241,5 @@ function flag_bundle(
 end
 
 """Pass the dimensions of an isotropic flag as separate integers."""
-flag_bundle(E::IsotropicBundle, d::Int, ds::Int...; kwargs...) =
-  flag_bundle(E, [d, ds...]; kwargs...)
+flag_bundle(E::IsotropicBundle, d::IntegerUnion, ds::IntegerUnion...; kwargs...) =
+  flag_bundle(E, IntegerUnion[d, ds...]; kwargs...)

@@ -23,6 +23,10 @@
   # The degree-five pushforwards are -4c2(E) on LG(2,E) and -2c2(E)
   # on the quadric of isotropic lines in E plus a trivial summand.
   L = flag_bundle(C, 2)
+  Ezz = abstract_bundle(X, ZZ(4), total_chern_class(E))
+  @test dim(flag_bundle(symplectic_bundle(Ezz), 2)) == dim(L)
+  @test dim(flag_bundle(C, ZZ(2))) == dim(flag_bundle(C, ZZ.([2]))) == dim(L)
+  @test dim(flag_bundle(C, Int32(1), ZZ(2))) == dim(L) + 1
   p = structure_map(L)
   S = only(tautological_bundles(L))
   @test dim(p) == 3 && dim(L) == 5

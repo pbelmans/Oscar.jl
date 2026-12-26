@@ -82,7 +82,7 @@ julia> dim(X), degree(X), euler_number(X)
 ```
 """
 function abstract_flag_variety(
-  R::RootSystem, marked::AbstractVector{<:Integer}=1:rank(R); base::Ring=QQ
+  R::RootSystem, marked::AbstractVector{<:IntegerUnion}=1:rank(R); base::Ring=QQ
 )
   W = weyl_group(R)
   @req is_finite(W) "The root system must have finite type"
@@ -104,16 +104,16 @@ function abstract_flag_variety(
 end
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, i::Integer; base=QQ) -> WeylFlagVariety
+    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ) -> WeylFlagVariety
 
 Mark the single node `i` of `R`, keeping its numbering and Weyl group.
 This is shorthand for `abstract_flag_variety(R, [i]; base)`.
 """
-abstract_flag_variety(R::RootSystem, i::Integer; base::Ring=QQ) =
+abstract_flag_variety(R::RootSystem, i::IntegerUnion; base::Ring=QQ) =
   abstract_flag_variety(R, [i]; base)
 
 @doc raw"""
-    abstract_flag_variety(family::Symbol, n::Int, marked=1:n; base=QQ) -> WeylFlagVariety
+    abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n; base=QQ) -> WeylFlagVariety
 
 Construct the flag of `root_system(family, n)` in OSCAR's standard numbering.
 Here `n` is the Dynkin rank. Pass a single node for a maximal parabolic,
@@ -132,12 +132,14 @@ julia> dim(abstract_flag_variety(:G, 2))
 ```
 """
 abstract_flag_variety(
-  family::Symbol, n::Int, marked::Union{Integer,AbstractVector{<:Integer}}=1:n;
+  family::Symbol,
+  n::IntegerUnion,
+  marked::Union{IntegerUnion,AbstractVector{<:IntegerUnion}}=1:Int(n);
   base::Ring=QQ,
-) = abstract_flag_variety(root_system(family, n), marked; base)
+) = abstract_flag_variety(root_system(family, Int(n)), marked; base)
 
 @doc raw"""
-    abstract_lagrangian_grassmannian(n::Int; base=QQ) -> WeylFlagVariety
+    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ) -> WeylFlagVariety
 
 Return the variety of Lagrangian $n$-planes in a symplectic space of dimension $2n$.
 Use type $C_n$ with node $n$ marked, so `n >= 2` and the polarization is the
@@ -152,11 +154,11 @@ julia> dim(X), degree(X), polarization(X)^2 == 2*only(basis(X, 2))
 (6, 16, true)
 ```
 """
-abstract_lagrangian_grassmannian(n::Int; base::Ring=QQ) =
+abstract_lagrangian_grassmannian(n::IntegerUnion; base::Ring=QQ) =
   abstract_flag_variety(:C, n, n; base)
 
 @doc raw"""
-    abstract_spinor_variety(n::Int; base=QQ) -> WeylFlagVariety
+    abstract_spinor_variety(n::IntegerUnion; base=QQ) -> WeylFlagVariety
 
 Return the component $D_n/P_n$ of the variety of maximal isotropic $n$-planes
 in a split quadratic space of dimension $2n$, for `n >= 4`.
@@ -173,7 +175,7 @@ julia> dim(X), degree(X), canonical_class(X) == -8*polarization(X)
 (10, 12, true)
 ```
 """
-abstract_spinor_variety(n::Int; base::Ring=QQ) = abstract_flag_variety(:D, n, n; base)
+abstract_spinor_variety(n::IntegerUnion; base::Ring=QQ) = abstract_flag_variety(:D, n, n; base)
 
 @doc raw"""
     abstract_freudenthal_variety(; base=QQ) -> WeylFlagVariety
@@ -336,7 +338,7 @@ zero(A::SchubertChowRing) = A()
 one(A::SchubertChowRing) = A(1)
 
 """Coerce a scalar into the coefficient ring and place it at the identity index."""
-function (A::SchubertChowRing)(x::Union{Integer,Rational,ZZRingElem,QQFieldElem})
+function (A::SchubertChowRing)(x::RationalUnion)
   c = base_ring(A)(x)
   iszero(c) && return zero(A)
   return SchubertChowRingElem(A, Dict(one(weyl_group(A.roots)) => c))
@@ -420,12 +422,12 @@ function schubert_class(X::WeylFlagVariety, w::WeylGroupElem)
 end
 
 @doc raw"""
-    schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:Integer})
+    schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:IntegerUnion})
 
 Construct a Schubert class from a reduced word, including the `UInt8` vectors returned by `word`.
 """
-function schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:Integer})
-  w = weyl_group(X)(collect(letters))
+function schubert_class(X::WeylFlagVariety, letters::AbstractVector{<:IntegerUnion})
+  w = weyl_group(X)(collect(Int, letters))
   @req length(w) == length(letters) "Expected a reduced word"
   return schubert_class(X, w)
 end
@@ -515,7 +517,7 @@ function Oscar.homogeneous_component(x::SchubertChowRingElem, g::FinGenAbGroupEl
 end
 
 """Return the codimension-`k` component of `x` as `x[k]`."""
-Base.getindex(x::SchubertChowRingElem, k::Int) = homogeneous_component(x, k)
+Base.getindex(x::SchubertChowRingElem, k::IntegerUnion) = homogeneous_component(x, k)
 
 """Return the components `x[k]` for `k` in the range `r`, including zero components."""
 Base.getindex(x::SchubertChowRingElem, r::AbstractUnitRange) = [x[k] for k in r]
@@ -739,8 +741,9 @@ Use the graded parabolic Bruhat order to reach the nearer end of the interval
 and `_dual_index` to exchange complementary lengths. See
 [Mihalcea, Sections 2, 7 and 10](https://arxiv.org/abs/math/0501213).
 """
-function _schubert_indices(X::WeylFlagVariety, k::Int)
+function _schubert_indices(X::WeylFlagVariety, k::IntegerUnion)
   @req 0 <= k <= dim(X) "Codimension out of range"
+  k = Int(k)
   A = chow_ring(X)
   level = Set([one(weyl_group(X))])
   for _ in 1:min(k, dim(X) - k)
@@ -773,13 +776,13 @@ function _schubert_indices(X::WeylFlagVariety)
 end
 
 @doc raw"""
-    schubert_classes(X::WeylFlagVariety, k::Int)
+    schubert_classes(X::WeylFlagVariety, k::IntegerUnion)
 
 Return the Schubert basis in codimension `k`, ordered lexicographically by
 canonical reduced word. Require `0 <= k <= dim(X)`. For high codimensions,
 enumerate in complementary codimension and take duals.
 """
-schubert_classes(X::WeylFlagVariety, k::Int) =
+schubert_classes(X::WeylFlagVariety, k::IntegerUnion) =
   [schubert_class(X, w) for w in _schubert_indices(X, k)]
 
 @doc raw"""
@@ -791,11 +794,11 @@ schubert_classes(X::WeylFlagVariety) =
   [[schubert_class(X, w) for w in level] for level in _schubert_indices(X)]
 
 @doc raw"""
-    basis(X::WeylFlagVariety, k::Int)
+    basis(X::WeylFlagVariety, k::IntegerUnion)
 
 Return `schubert_classes(X, k)` in canonical word order.
 """
-basis(X::WeylFlagVariety, k::Int) = schubert_classes(X, k)
+basis(X::WeylFlagVariety, k::IntegerUnion) = schubert_classes(X, k)
 
 @doc raw"""
     basis(X::WeylFlagVariety)
@@ -805,7 +808,7 @@ Return `schubert_classes(X)` grouped by codimension. This materializes the entir
 basis(X::WeylFlagVariety) = schubert_classes(X)
 
 @doc raw"""
-    dual_basis(X::WeylFlagVariety, k::Int)
+    dual_basis(X::WeylFlagVariety, k::IntegerUnion)
 
 Return the classes in codimension `dim(X)-k` dual to `basis(X, k)`, in matching order.
 The dual index of $w$ is $w_0ww_{0,P}$ by
@@ -819,7 +822,7 @@ julia> dual_basis(X, 3) == reverse(basis(X, 3))
 true
 ```
 """
-function dual_basis(X::WeylFlagVariety, k::Int)
+function dual_basis(X::WeylFlagVariety, k::IntegerUnion)
   return [schubert_class(X, _dual_index(chow_ring(X), w)) for w in _schubert_indices(X, k)]
 end
 

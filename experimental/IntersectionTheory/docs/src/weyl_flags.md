@@ -289,9 +289,9 @@ For an independent check in every codimension, see [Graded dimensions of the Fre
 WeylFlagVariety
 SchubertChowRing
 SchubertChowRingElem
-abstract_flag_variety(::Symbol, ::Int, ::Union{Integer,AbstractVector{<:Integer}})
-abstract_flag_variety(::RootSystem, ::AbstractVector{<:Integer})
-abstract_flag_variety(::RootSystem, ::Integer)
+abstract_flag_variety(::Symbol, ::Oscar.IntegerUnion, ::Union{Oscar.IntegerUnion,AbstractVector{<:Oscar.IntegerUnion}})
+abstract_flag_variety(::RootSystem, ::AbstractVector{<:Oscar.IntegerUnion})
+abstract_flag_variety(::RootSystem, ::Oscar.IntegerUnion)
 abstract_lagrangian_grassmannian
 abstract_spinor_variety
 abstract_freudenthal_variety
@@ -306,7 +306,7 @@ dim(::WeylFlagVariety)
 
 ```@docs
 schubert_class(::WeylFlagVariety, ::WeylGroupElem)
-schubert_class(::WeylFlagVariety, ::AbstractVector{<:Integer})
+schubert_class(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 coeff(::SchubertChowRingElem, ::WeylGroupElem)
 is_homogeneous(::SchubertChowRingElem)
 degree(::SchubertChowRingElem)
@@ -318,11 +318,11 @@ homogeneous_component(::SchubertChowRingElem, ::FinGenAbGroupElem)
 ### Bases and integration
 
 ```@docs
-schubert_classes(::WeylFlagVariety, ::Int)
+schubert_classes(::WeylFlagVariety, ::Oscar.IntegerUnion)
 schubert_classes(::WeylFlagVariety)
-basis(::WeylFlagVariety, ::Int)
+basis(::WeylFlagVariety, ::Oscar.IntegerUnion)
 basis(::WeylFlagVariety)
-dual_basis(::WeylFlagVariety, ::Int)
+dual_basis(::WeylFlagVariety, ::Oscar.IntegerUnion)
 dual_basis(::WeylFlagVariety)
 point_class(::WeylFlagVariety)
 integral(::SchubertChowRingElem)

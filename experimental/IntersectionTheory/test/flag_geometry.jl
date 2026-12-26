@@ -1,3 +1,24 @@
+# Check that the exact ranks returned by Oscar can be used as indices and exponents.
+@testset "Integer arguments for homogeneous bundles" begin
+  X = abstract_flag_variety(:A, ZZ(3), ZZ(2))
+  S = homogeneous_bundle(X, ZZ.([1, 0, 0]))
+  for k in (Int32(2), big(2), rank(S))
+    @test S^k == S^2
+    @test exterior_power(S, k) == det(S)
+    @test symmetric_power(S, k) == symmetric_power(S, 2)
+    @test chern_class(S, k) == top_chern_class(S)
+    @test chern_class(X, k) == chern_class(X, 2)
+    @test chern_number(X, k, 2) == chern_number(X, [k, k]) == chern_number(X, 2, 2)
+    @test chi(k, X) == chi(2, X)
+  end
+  @test iszero(chern_class(S, ZZ(2)^80))
+  @test exterior_power(S, ZZ(2)^80) == 0*S
+  @test exterior_power(-OO(X, 1), ZZ(2)) == OO(X, 2)
+  @test_throws ArgumentError chern_number(X, ZZ(2)^80)
+  @test dim(abstract_flag_variety(:A, ZZ(3), ZZ.([1, 3]))) == 5
+  @test dim(abstract_spinor_variety(ZZ(4))) == 6
+end
+
 @testset "Homogeneous bundles" begin
   # The zero locus of Sym^3 S^* parametrizes lines on a cubic surface (EH16).
   X = abstract_flag_variety(:A, 3, 2)

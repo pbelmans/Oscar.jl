@@ -323,11 +323,11 @@ HomogeneousBundle
 homogeneous_bundle(::WeylFlagVariety, ::WeightLatticeElem)
 homogeneous_bundle(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 tangent_bundle(::WeylFlagVariety)
-chern_class(::HomogeneousBundle, ::Int)
+chern_class(::HomogeneousBundle, ::Oscar.IntegerUnion)
 total_chern_class(::HomogeneousBundle)
 chern_character(::HomogeneousBundle)
 euler_characteristic(::HomogeneousBundle)
-chern_number(::WeylFlagVariety, ::AbstractVector{<:Integer})
+chern_number(::WeylFlagVariety, ::AbstractVector{<:Oscar.IntegerUnion})
 chern_numbers(::WeylFlagVariety)
 FlagEmbedding
 projective_embedding(::WeylFlagVariety, ::SchubertChowRingElem)
@@ -339,5 +339,5 @@ abstract_variety(::WeylFlagVariety, ::AbstractVector{<:SchubertChowRingElem})
 IsotropicBundle
 symplectic_bundle(::AbstractBundle)
 orthogonal_bundle(::AbstractBundle)
-flag_bundle(::IsotropicBundle, ::AbstractVector{<:Integer})
+flag_bundle(::IsotropicBundle, ::AbstractVector{<:Oscar.IntegerUnion})
 ```

@@ -10,6 +10,10 @@
       @test parent(x^1) === A
       @test (x^1).terms !== x.terms
     end
+    @test schubert_class(X, ZZ.([2, 3])) == s
+    @test schubert_classes(X, Int32(2)) == [s]
+    @test dual_basis(X, ZZ(2)) == dual_basis(X, 2)
+    @test_throws ArgumentError basis(X, ZZ(2)^80)
     @test h^big(6) == h^ZZ(6) == 16*point_class(X)
   end
 end

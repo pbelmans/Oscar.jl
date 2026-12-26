@@ -187,10 +187,11 @@ Base.copy(F::HomogeneousBundle) = _weight_bundle(parent(F), copy(F.weights))
 one(F::HomogeneousBundle) = trivial_line_bundle(parent(F))
 
 """Return a nonnegative tensor power."""
-function ^(F::HomogeneousBundle, k::Int)
+function ^(F::HomogeneousBundle, k::IntegerUnion)
   @req k >= 0 "Expected a nonnegative tensor exponent"
   iszero(k) && return one(F)
-  return Base.power_by_squaring(F, k)
+  isone(k) && return copy(F)
+  return AbstractAlgebra.internal_power(F, k)
 end
 
 @doc raw"""
@@ -201,8 +202,12 @@ or $(1-te^w)^{-m}$ for symmetric powers. Generalized binomial coefficients
 also apply to signed multiplicities. See [Ful98](@cite), Section 3.2,
 for the splitting principle.
 """
-function _character_power(F::HomogeneousBundle, k::Int, alternating::Bool)
+function _character_power(F::HomogeneousBundle, k::IntegerUnion, alternating::Bool)
   @req k >= 0 "Expected a nonnegative degree"
+  if alternating && k > rank(F) && all(>(0), values(F.weights))
+    return 0*F
+  end
+  k = Int(k)
   terms = [_WeightMultiset() for _ in 0:k]
   terms[1][zero(weight_lattice(root_system(parent(F))))] = 1
   for (w, m) in F.weights
@@ -219,10 +224,10 @@ function _character_power(F::HomogeneousBundle, k::Int, alternating::Bool)
 end
 
 """Return the degree-`k` symmetric power of a homogeneous bundle."""
-symmetric_power(F::HomogeneousBundle, k::Int) = _character_power(F, k, false)
+symmetric_power(F::HomogeneousBundle, k::IntegerUnion) = _character_power(F, k, false)
 
 """Return the degree-`k` exterior power of a homogeneous bundle."""
-exterior_power(F::HomogeneousBundle, k::Int) = _character_power(F, k, true)
+exterior_power(F::HomogeneousBundle, k::IntegerUnion) = _character_power(F, k, true)
 
 ###############################################################################
 # Characteristic classes in Schubert coordinates
@@ -363,12 +368,17 @@ function chern_character(F::HomogeneousBundle)
   return _schubert_characteristic(F, dim(parent(F)); kind=:character)
 end
 
-"""Return the class of codimension `k`, computing only the necessary Bruhat levels."""
-function chern_class(F::HomogeneousBundle, k::Int)
+@doc raw"""
+    chern_class(F::HomogeneousBundle, k::IntegerUnion)
+
+Return the `k`-th Chern class of `F` in the Schubert basis.
+"""
+function chern_class(F::HomogeneousBundle, k::IntegerUnion)
   X = parent(F)
   A = chow_ring(X)
   k == 0 && return one(A)
   (k < 0 || k > dim(X) || (k > rank(F) && all(>(0), values(F.weights)))) && return zero(A)
+  k = Int(k)
   k <= length(F.chern) && return F.chern[k]
   if k == 1
     return _divisor_class(X, only(keys(det(F).weights)))
@@ -376,12 +386,6 @@ function chern_class(F::HomogeneousBundle, k::Int)
   k == dim(X) && F == tangent_bundle(X) && return euler_number(X)*point_class(X)
   _cache_chern!(F, k)
   return F.chern[k]
-end
-
-"""Accept the exact integer rank returned by `rank(F)` as a Chern index."""
-function chern_class(F::HomogeneousBundle, k::ZZRingElem)
-  0 <= k <= dim(parent(F)) || return zero(chow_ring(parent(F)))
-  return chern_class(F, Int(k))
 end
 
 """Cache every ordinary component from one truncated triangular solve."""
@@ -410,7 +414,7 @@ end
 total_chern_class(X::WeylFlagVariety) = total_chern_class(tangent_bundle(X))
 
 """Use the canonical divisor and Euler characteristic directly at the two ends."""
-function chern_class(X::WeylFlagVariety, k::Int)
+function chern_class(X::WeylFlagVariety, k::IntegerUnion)
   k == 1 && return -canonical_class(X)
   k == dim(X) && return euler_number(X)*point_class(X)
   return chern_class(tangent_bundle(X), k)
@@ -455,7 +459,7 @@ end
 
 @doc raw"""
     chern_number(X::WeylFlagVariety, lambda)
-    chern_number(X::WeylFlagVariety, parts::Int...)
+    chern_number(X::WeylFlagVariety, parts::IntegerUnion...)
 
 Integrate a product of tangent Chern classes. The indices must partition
 `dim(X)`. The Euler number and the top power of the anticanonical divisor
@@ -464,8 +468,9 @@ use root products. For $c_1 c_{d-1}$ we use the Betti numbers via
 Other numbers use torus localization with one summand
 per Schubert cell. No Schubert multiplication table is constructed.
 """
-function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:Integer})
-  @req all(>(0), lambda) && sum(lambda) == dim(X) "Expected a partition of the dimension"
+function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:IntegerUnion})
+  valid = all(>(0), lambda) && sum(ZZ, lambda; init=ZZ(0)) == dim(X)
+  @req valid "Expected a partition of the dimension"
   isempty(lambda) && return one(base(X))
   length(lambda) == 1 && return base(X)(euler_number(X))
   all(isone, lambda) && return _divisor_degree(-canonical_class(X))
@@ -476,11 +481,12 @@ function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:Integer})
     moment = sum(k*(k-1)*b[k + 1] for k in 0:d)
     return base(X)(6*moment - div(d*(3d-5), 2)*sum(b))
   end
-  return only(_localized_chern_numbers(X, (lambda,)))
+  return only(_localized_chern_numbers(X, (collect(Int, lambda),)))
 end
 
 """Accept the parts of a Chern number as separate integers."""
-chern_number(X::WeylFlagVariety, parts::Int...) = chern_number(X, collect(Int, parts))
+chern_number(X::WeylFlagVariety, parts::IntegerUnion...) =
+  chern_number(X, IntegerUnion[parts...])
 
 @doc raw"""
     chern_numbers(X::WeylFlagVariety)
@@ -529,8 +535,9 @@ end
 euler_pairing(F::HomogeneousBundle, G::HomogeneousBundle) = euler_characteristic(hom(F, G))
 
 """Compute the generalized Todd genus from the diagonal Hodge numbers of a cellular flag."""
-function chi(p::Int, X::WeylFlagVariety)
+function chi(p::IntegerUnion, X::WeylFlagVariety)
   0 <= p <= dim(X) || return ZZ(0)
+  p = Int(p)
   return (-1)^p*betti_numbers(X)[p + 1]
 end
 
