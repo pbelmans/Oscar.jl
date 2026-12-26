@@ -466,6 +466,37 @@ end
   end
 end
 
+# Compare simultaneous restriction with bilinear multiplication, including
+# cancellations at a fixed point and coefficients with denominators.
+@testset "Products of homogeneous Schubert sums" begin
+  IT = Oscar.IntersectionTheory
+  for K in (ZZ, QQ)
+    for X in (
+      abstract_flag_variety(:A, 4; base=K),
+      abstract_flag_variety(:B, 3, [1, 3]; base=K),
+      abstract_flag_variety(:C, 3; base=K),
+      abstract_flag_variety(:G, 2; base=K),
+      abstract_cayley_plane(; base=K),
+    )
+      B = basis(X)
+      scale = K === QQ ? QQ(1, 3) : ZZ(1)
+      for (p, q) in ((2, 2), (2, 3), (3, 3))
+        p + q < dim(X) || continue
+        x = sum((-1)^i * scale * b for (i, b) in enumerate(B[p + 1]))
+        y = sum((2*i - 1) * b for (i, b) in enumerate(B[q + 1]))
+        expected = IT._sparse_schubert_product(x, y, IT._RestrictionCache())
+        @test IT._dense_schubert_product(X, x, y, p, q) == expected
+        @test x*y == y*x == expected
+      end
+    end
+    X = abstract_flag_variety(:A, 5; base=K)
+    h = polarization(X)
+    @test h^3 * h^3 == h^6
+    @test h^3 * h^4 == h^7
+    @test (h^3 + h^2) * (h^3 - h^2) == h^6 - h^4
+  end
+end
+
 # Compare the weak-order enumeration with the minimal elements of all cosets.
 @testset "Schubert bases by simple reflections" begin
   for (R, marked) in (

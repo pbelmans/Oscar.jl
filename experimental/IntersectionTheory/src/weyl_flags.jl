@@ -1048,6 +1048,80 @@ function Oscar.divexact(x::SchubertChowRingElem, y::SchubertChowRingElem; check:
 end
 
 @doc raw"""
+    _fixed_point(C, w)
+
+Return the simple roots evaluated at the translate by $w$ of minus the sum of
+fundamental coweights, and the inversion heights in word order.
+The minus sign converts dual fibre weights to fibre weights.
+For each letter $i$, apply $s_i(\alpha_j)=\alpha_j-C_{ij}\alpha_i$.
+Just before this reflection, $-q_i$ is the height of the next inversion root.
+These evaluations fit in machine integers since they are signed root heights.
+See [Tymoczko, Definition 2.1](https://arxiv.org/abs/1309.0254).
+"""
+function _fixed_point(C, w::WeylGroupElem)
+  q = fill(-1, size(C, 1))
+  heights = sizehint!(Int[], length(w))
+  for i in word(w)
+    h = -q[i]
+    push!(heights, h)
+    for j in eachindex(q)
+      q[j] += h*C[i, j]
+    end
+  end
+  return q, heights
+end
+
+@doc raw"""
+    _left_ascents(X, k)
+
+Enumerate minimal indices through length $k$ in breadth-first order.
+For each letter $i$, record the pairs of positions for $u\to s_i u$
+where the length increases by one. Every suffix of a reduced word for a
+minimal index is minimal, so these edges reach the entire parabolic quotient
+through this level [Hum90](@cite), Section 1.10.
+"""
+function _left_ascents(X::WeylFlagVariety, k::Int)
+  W = weyl_group(X)
+  indices = [one(W)]
+  positions = Dict{WeylGroupElem,Int}()
+  edges = [Tuple{Int,Int}[] for _ in 1:rank(root_system(X))]
+  simple = gens(W)
+  for (j, u) in enumerate(indices)
+    length(u) == k && break
+    for (i, s) in enumerate(simple)
+      v = s*u
+      length(v) > length(u) && _is_minimal(chow_ring(X), v) || continue
+      l = get!(positions, v) do
+        push!(indices, v)
+        length(indices)
+      end
+      push!(edges[i], (j, l))
+    end
+  end
+  return indices, edges
+end
+
+@doc raw"""
+    _restriction_column(w, heights, edges, n)
+
+Compute all $n$ Schubert restrictions at $w$ together by Billey's formula
+[Tymoczko, Section 2](https://arxiv.org/abs/1309.0254).
+Read the word backwards so only minimal suffixes are needed. Each letter
+can be omitted or prepended along a left ascent, multiplying by its inversion
+height. For a fixed letter no target is a source, so updates are independent.
+"""
+function _restriction_column(w, heights, edges, n)
+  r = [ZZ(0) for _ in 1:n]
+  r[1] = 1
+  for j in length(w):-1:1
+    for (a, b) in edges[w[j]]
+      iszero(r[a]) || (r[b] = addmul!(r[b], r[a], heights[j]))
+    end
+  end
+  return r
+end
+
+@doc raw"""
     _RestrictionColumn
 
 Data shared by all restrictions at one nonidentity fixed point $w$.
@@ -1202,6 +1276,40 @@ function _intersection_product(x::SchubertChowRingElem, y::SchubertChowRingElem)
   return result
 end
 
+# Restriction is a ring homomorphism. For two homogeneous sums we can
+# multiply their restrictions first and perform just one triangular solve.
+# After specialization only coefficients in degree p + q are ordinary ones.
+function _dense_schubert_product(X, x, y, p, q)
+  A = chow_ring(X)
+  K = base_ring(A)
+  indices, edges = _left_ascents(X, p + q)
+  positions = Dict(u => j for (j, u) in enumerate(indices))
+  xs = [(positions[u], a) for (u, a) in x.terms]
+  ys = [(positions[v], b) for (v, b) in y.terms]
+  C = Int.(Matrix(cartan_matrix(root_system(X))))
+  lower = Tuple{Int,elem_type(K)}[]
+  result = zero(A)
+  for (i, w) in enumerate(indices)
+    length(w) < max(p, q) && continue
+    _, heights = _fixed_point(C, w)
+    r = _restriction_column(w, heights, edges, length(indices))
+    a = sum(c*r[j] for (j, c) in xs)
+    b = sum(c*r[j] for (j, c) in ys)
+    value = a*b
+    for (j, c) in lower
+      iszero(r[j]) || (value -= c*r[j])
+    end
+    iszero(value) && continue
+    c = divexact(value, K(r[i]))
+    if length(w) == p + q
+      result.terms[w] = c
+    else
+      push!(lower, (i, c))
+    end
+  end
+  return result
+end
+
 function _schubert_product(x::SchubertChowRingElem, y::SchubertChowRingElem, cache)
   A = parent(x)
   @req A === parent(y) "Incompatible Chow rings"
@@ -1212,7 +1320,21 @@ function _schubert_product(x::SchubertChowRingElem, y::SchubertChowRingElem, cac
     d = length(A.top)
     p + q > d && return zero(A)
     p + q == d && return _intersection_product(x, y)
+    # A column for every index through degree p + q can be much larger
+    # than the relevant Bruhat intervals. Count indices before building them.
+    pairs = length(x.terms) * length(y.terms)
+    if min(p, q) > 1 && pairs >= 16
+      X = WeylFlagVariety(A)
+      b = betti_numbers(X)
+      if sum(@view b[1:(p + q + 1)]) <= pairs
+        return _dense_schubert_product(X, x, y, p, q)
+      end
+    end
   end
+  return _sparse_schubert_product(x, y, cache)
+end
+
+function _sparse_schubert_product(x, y, cache)
   z = zero(parent(x))
   for (u, a) in x.terms, (v, b) in y.terms
     _multiply_basis!(z, u, v, a*b, cache)
