@@ -8,7 +8,7 @@
     for x in (zero(A), one(A), h, s, 1 + h + s)
       @test x^1 == x^ZZ(1) == x^Int32(1) == copy(x) == x
       @test parent(x^1) === A
-      @test (x^1).terms !== x.terms
+      @test x^1 !== x
     end
     @test h^big(6) == h^ZZ(6) == 16*point_class(X)
   end

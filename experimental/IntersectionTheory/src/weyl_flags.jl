@@ -580,7 +580,9 @@ end
 function _divisor_class(X::WeylFlagVariety, weight::WeightLatticeElem)
   D = zero(chow_ring(X))
   for i in chow_ring(X).marked
-    iszero(weight[i]) || (D.terms[gen(weyl_group(X), i)] = base(X)(weight[i]))
+    if !iszero(weight[i])
+      D.terms[gen(weyl_group(X), i)] = base(X)(weight[i])
+    end
   end
   return D
 end
@@ -1115,7 +1117,9 @@ function _restriction_column(w, heights, edges, n)
   r[1] = 1
   for j in length(w):-1:1
     for (a, b) in edges[w[j]]
-      iszero(r[a]) || (r[b] = addmul!(r[b], r[a], heights[j]))
+      if !iszero(r[a])
+        r[b] = addmul!(r[b], r[a], heights[j])
+      end
     end
   end
   return r
@@ -1248,7 +1252,9 @@ function _localization_product!(
         lower[w] = b
       end
     end
-    k < d && (level = _next_level(A, level))
+    if k < d
+      level = _next_level(A, level)
+    end
   end
   return nothing
 end
@@ -1269,10 +1275,14 @@ function _intersection_product(x::SchubertChowRingElem, y::SchubertChowRingElem)
   c = zero(base_ring(A))
   for (u, a) in x.terms
     b = get(y.terms, _dual_index(A, u), nothing)
-    isnothing(b) || (c += a*b)
+    if !isnothing(b)
+      c += a*b
+    end
   end
   result = zero(A)
-  iszero(c) || (result.terms[A.top] = c)
+  if !iszero(c)
+    result.terms[A.top] = c
+  end
   return result
 end
 
@@ -1297,7 +1307,9 @@ function _dense_schubert_product(X, x, y, p, q)
     b = sum(c*r[j] for (j, c) in ys)
     value = a*b
     for (j, c) in lower
-      iszero(r[j]) || (value -= c*r[j])
+      if !iszero(r[j])
+        value -= c*r[j]
+      end
     end
     iszero(value) && continue
     c = divexact(value, K(r[i]))

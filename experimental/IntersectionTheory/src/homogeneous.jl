@@ -26,7 +26,7 @@ end
 
 """Build a character with zero multiplicities removed and an empty Chern cache."""
 function _weight_bundle(X::WeylFlagVariety{T}, weights::_WeightMultiset) where {T}
-  filter!(!iszero ∘ last, weights)
+  filter!(p -> !iszero(last(p)), weights)
   return HomogeneousBundle(
     X, sum(values(weights); init=ZZ(0)), weights, SchubertChowRingElem{T}[]
   )
@@ -278,11 +278,15 @@ function _schubert_characteristic(F::HomogeneousBundle, k::Int; kind::Symbol=:ch
     r = _restriction_column(w, heights, edges, length(indices))
     s = _characteristic_series(weights, q, z, kind)
     for (j, b) in enumerate(lower)
-      iszero(r[j]) || (s -= r[j]*b)
+      if !iszero(r[j])
+        s -= r[j]*b
+      end
     end
     s *= inv(QQ(r[i]))
     a = coeff(s, length(w))
-    iszero(a) || (result.terms[w] = base(X)(a))
+    if !iszero(a)
+      result.terms[w] = base(X)(a)
+    end
     length(w) < k && push!(lower, s)
   end
   return result

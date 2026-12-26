@@ -75,7 +75,9 @@ function pullback(f::FlagEmbedding, y::MPolyQuoRingElem)
   result = zero(chow_ring(X))
   for (c, v) in coefficients_and_exponents(p)
     k = only(v)
-    k <= dim(X) && (result += base(X)(c) * polarization(f)^k)
+    if k <= dim(X)
+      result += base(X)(c) * polarization(f)^k
+    end
   end
   return result
 end
@@ -148,7 +150,7 @@ function pullback(f::FlagEmbedding, F::AbstractBundle)
   d = dim(X)
   c = lift(chern_character(F))
   M = matrix(QQ, [ZZ(i)^j for j in 0:d, i in 0:d])
-  moments = matrix(QQ, d+1, 1, [factorial(ZZ(j))*coeff(c.f, [j]) for j in 0:d])
+  moments = matrix(QQ, d+1, 1, [factorial(ZZ(j))*coeff(c, [j]) for j in 0:d])
   a = solve(M, moments; side=:right)
   return sum((ZZ(a[i + 1, 1])*L^i for i in 0:d if !iszero(a[i + 1, 1])); init=0*L)
 end
@@ -271,17 +273,17 @@ function abstract_variety(X::WeylFlagVariety,
     S, v = graded_polynomial_ring(base, names; weights=degrees)
     extend = hom(R, S, v)
     I = ideal(S, extend.(gens(I)))
-    coordinates = extend ∘ coordinates
+    coordinates = Base.ComposedFunction(extend, coordinates)
     R = S
   end
   B, _ = quo(R, I)
   Y = AbstractVariety(dim(X), B)
-  set_attribute!(Y, :schubert_coordinates, B ∘ coordinates)
-  Y.O1 = Y(polarization(X))
-  Y.point = Y(point_class(X))
-  Y.T = Y(tangent_bundle(X))
+  set_attribute!(Y, :schubert_coordinates, Base.ComposedFunction(B, coordinates))
+  set_polarization(Y, Y(polarization(X)))
+  set_point_class(Y, Y(point_class(X)))
+  set_tangent_bundle(Y, Y(tangent_bundle(X)))
   set_attribute!(Y, :alg, true)
-  Y.structure_map = map(Y, abstract_point(; base), [Y(0)])
+  set_structure_map(Y, map(Y, abstract_point(; base), [Y(0)]))
   return Y
 end
 

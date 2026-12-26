@@ -1,46 +1,38 @@
 module IntersectionTheory
 using ..Oscar
 
-import Base: +, -, *, ^, ==, div, zero, one, parent
-import ..Oscar: AffAlgHom, Ring, MPolyDecRingElem, symmetric_power, exterior_power,
-  canonical_bundle, graph, euler_characteristic
-import ..Oscar: basis, betti_numbers, chow_ring, codomain, degree, det, dim, domain, dual,
-  gens, hilbert_polynomial, hom, integral, rank, signature, partitions
-import ..Oscar: pullback, pushforward, base, OO, product, compose, identity_map, map,
-  fixed_points, number_of_fixed_points
-import ..Oscar: trivial_line_bundle
-import ..Oscar: intersection_matrix
-import ..Oscar: chern_class
-import ..Oscar: IntegerUnion, RationalUnion, VarName
-import ..Oscar: localization
-import ..Oscar: _homogeneous_components
+import Base: *, +, -, ==, ^, div, one, parent, zero
 import ..AbstractAlgebra: polynomial
+import ..Oscar: AffAlgHom, IntegerUnion, MPolyDecRingElem, OO, RationalUnion, Ring, VarName
+import ..Oscar: _homogeneous_components, base, basis, betti_numbers, canonical_bundle,
+  chern_class, chow_ring, codomain, compose, degree, det, dim, domain, dual,
+  euler_characteristic, exterior_power, fixed_points, gens, graph, hilbert_polynomial,
+  hom, identity_map, integral, intersection_matrix, localization, map, number_of_fixed_points,
+  partitions, product, pullback, pushforward, rank, signature, symmetric_power,
+  trivial_line_bundle
 
 export a_hat_genus
 export abstract_bundle
 export abstract_cayley_grassmannian
 export abstract_cayley_plane
 export abstract_curve
-export abstract_K3_surface
-export abstract_quadric
-export adams
-export cannibalistic
-export flag_bundle
-export flag_bundle_basis
-export flag_bundle_normal_form
 export abstract_flag_variety
 export abstract_freudenthal_variety
 export abstract_grassmannian
 export abstract_hirzebruch_surface
+export abstract_K3_surface
 export abstract_lagrangian_grassmannian
 export abstract_point
 export abstract_projective_space
+export abstract_quadric
 export abstract_spinor_variety
 export abstract_variety
+export adams
 export base
 export betti_numbers
 export blowup
 export blowup_points
+export cannibalistic
 export canonical_bundle
 export canonical_class
 export chern_character
@@ -60,19 +52,22 @@ export euler_number
 export euler_pairing
 export extend_inclusion
 export fixed_points
-export gromov_witten_invariant
+export flag_bundle
+export flag_bundle_basis
+export flag_bundle_normal_form
 export graph
-export homogeneous_bundle
+export gromov_witten_invariant
 export hom
+export homogeneous_bundle
 export identity_map
 export instanton_number
 export intersection_matrix
 export kernel_bundle
 export kontsevich_moduli_space
 export l_genus
-export lines_on_hypersurface
-export linear_subspaces_on_hypersurface
 export line_bundle
+export linear_subspaces_on_hypersurface
+export lines_on_hypersurface
 export localization
 export map
 export normal_bundle
@@ -80,7 +75,6 @@ export OO
 export orthogonal_bundle
 export point_class
 export polarization
-### export r_polynomial
 export polynomial
 export pontryagin_class
 export product
@@ -94,13 +88,12 @@ export schubert_class
 export schubert_classes
 export schur_functor
 export section_class
-export total_segre_class
 export segre_class
 export set_point_class
-export set_tangent_bundle
 export set_polarization
-export set_tautological_bundles
 export set_structure_map
+export set_tangent_bundle
+export set_tautological_bundles
 export structure_map
 export symplectic_bundle
 export tangent_bundle
@@ -114,25 +107,26 @@ export todd_class
 export top_chern_class
 export total_chern_class
 export total_pontryagin_class
+export total_segre_class
 export trim!
 export trivial_line_bundle
 export zero_locus_section
 
-export MPolyDecRingOrQuo
-export MPolyDecRingOrQuoElem
+export AbstractBundle
 export AbstractVariety
-export WeylFlagVariety
+export AbstractVarietyMap
 export FlagEmbedding
 export HomogeneousBundle
 export IsotropicBundle
+export MPolyDecRingOrQuo
+export MPolyDecRingOrQuoElem
 export SchubertChowRing
 export SchubertChowRingElem
-export AbstractVarietyMap
-export AbstractBundle
 export TnBundle
 export TnBundleChern
 export TnRep
 export TnVariety
+export WeylFlagVariety
 
 include("types.jl")
 include("misc.jl")
@@ -160,26 +154,23 @@ export abstract_bundle
 export abstract_cayley_grassmannian
 export abstract_cayley_plane
 export abstract_curve
-export abstract_K3_surface
-export abstract_quadric
-export adams
-export cannibalistic
-export flag_bundle
-export flag_bundle_basis
-export flag_bundle_normal_form
 export abstract_flag_variety
 export abstract_freudenthal_variety
 export abstract_grassmannian
 export abstract_hirzebruch_surface
+export abstract_K3_surface
 export abstract_lagrangian_grassmannian
 export abstract_point
 export abstract_projective_space
+export abstract_quadric
 export abstract_spinor_variety
 export abstract_variety
+export adams
 export base
 export betti_numbers
 export blowup
 export blowup_points
+export cannibalistic
 export canonical_bundle
 export canonical_class
 export chern_character
@@ -199,19 +190,22 @@ export euler_number
 export euler_pairing
 export extend_inclusion
 export fixed_points
+export flag_bundle
+export flag_bundle_basis
+export flag_bundle_normal_form
 export graph
-export homogeneous_bundle
 export gromov_witten_invariant
 export hom
+export homogeneous_bundle
 export identity_map
 export instanton_number
 export intersection_matrix
 export kernel_bundle
 export kontsevich_moduli_space
 export l_genus
-export lines_on_hypersurface
-export linear_subspaces_on_hypersurface
 export line_bundle
+export linear_subspaces_on_hypersurface
+export lines_on_hypersurface
 export localization
 export map
 export normal_bundle
@@ -219,7 +213,6 @@ export OO
 export orthogonal_bundle
 export point_class
 export polarization
-### export r_polynomial
 export polynomial
 export pontryagin_class
 export product
@@ -233,13 +226,12 @@ export schubert_class
 export schubert_classes
 export schur_functor
 export section_class
-export total_segre_class
 export segre_class
 export set_point_class
-export set_tangent_bundle
 export set_polarization
-export set_tautological_bundles
 export set_structure_map
+export set_tangent_bundle
+export set_tautological_bundles
 export structure_map
 export symplectic_bundle
 export tangent_bundle
@@ -253,22 +245,23 @@ export todd_class
 export top_chern_class
 export total_chern_class
 export total_pontryagin_class
+export total_segre_class
 export trim!
 export trivial_line_bundle
 export zero_locus_section
 
-export MPolyDecRingOrQuo
-export MPolyDecRingOrQuoElem
+export AbstractBundle
 export AbstractVariety
-export WeylFlagVariety
+export AbstractVarietyMap
 export FlagEmbedding
 export HomogeneousBundle
 export IsotropicBundle
+export MPolyDecRingOrQuo
+export MPolyDecRingOrQuoElem
 export SchubertChowRing
 export SchubertChowRingElem
-export AbstractVarietyMap
-export AbstractBundle
 export TnBundle
 export TnBundleChern
 export TnRep
 export TnVariety
+export WeylFlagVariety

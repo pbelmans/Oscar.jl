@@ -164,7 +164,9 @@ function _fiber_integral(B, A, x, y, section)
     f = normal_form(lift(b), I; ordering=order)
     result = zero(P)
     for (a, v) in coefficients_and_exponents(f)
-      v[1:r] == exponent && (result += a*monomial(P, v[(r + 1):end]))
+      if v[1:r] == exponent
+        result += a*monomial(P, v[(r + 1):end])
+      end
     end
     A(inv(scale)*result)
   end
@@ -220,8 +222,9 @@ function flag_bundle(
   equations = div(d*(E.alternating ? d-1 : d+1), 2)
   relative_dim = sum(s*(r-i) for (s, i) in zip(ranks, ds)) - equations
   Y = AbstractVariety(dim(X)+relative_dim, B)
-  Y.bundles = [AbstractBundle(Y, r, a) for (r, a) in zip(ranks, classes)]
-  T = _isotropic_tangent(E, Y.bundles, AbstractBundle(Y, r, c))
+  bundles = [AbstractBundle(Y, s, a) for (s, a) in zip(ranks, classes)]
+  set_tautological_bundles(Y, bundles)
+  T = _isotropic_tangent(E, bundles, AbstractBundle(Y, r, c))
   # The integral of the top relative Chern class is the Weyl group index.
   cells = divexact(
     ZZ(2)^(d-maximal)*factorial(ZZ(n)),
@@ -230,11 +233,16 @@ function flag_bundle(
   section = inv(QQ(cells))*top_chern_class(T)
   push = _fiber_integral(B, chow_ring(X), x, y, section)
   p = AbstractVarietyMap(Y, X, images, push)
-  Y.structure_map = p
+  set_structure_map(Y, p)
   p.T = T
-  Y.O1 = p.O1 = -sum((length(ds)-i+1)*chern_class(F, 1) for (i, F) in enumerate(Y.bundles))
-  isdefined(X, :point) && (Y.point = section * pullback(p, point_class(X)))
-  isdefined(X, :T) && (Y.T = T + pullback(p, tangent_bundle(X)))
+  p.O1 = -sum((length(ds)-i+1)*chern_class(F, 1) for (i, F) in enumerate(bundles))
+  set_polarization(Y, polarization(p))
+  if isdefined(X, :point)
+    set_point_class(Y, section * pullback(p, point_class(X)))
+  end
+  if isdefined(X, :T)
+    set_tangent_bundle(Y, T + pullback(p, tangent_bundle(X)))
+  end
   set_attribute!(Y, :section, section)
   get_attribute(X, :alg) == true && set_attribute!(Y, :alg, true)
   return Y
