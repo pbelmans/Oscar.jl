@@ -100,21 +100,21 @@ function _isotropic_ring(E::IsotropicBundle, dims, component, symbol)
   incl = hom(P, R, y)
   rels = A isa MPolyQuoRing ? incl.(gens(modulus(A))) : elem_type(R)[]
   blocks = [x[(d - r + 1):d] for (d, r) in zip(dims, ranks)]
-  classes = [1+sum(block) for block in blocks]
+  classes = [1 + sum(block) for block in blocks]
   paired =
     prod(classes) *
-    prod(1 + sum((-1)^i*v for (i, v) in enumerate(block)) for block in blocks)
+    prod(1 + sum((-1)^i * v for (i, v) in enumerate(block)) for block in blocks)
   ambient = _lift_class(incl, total_chern_class(E.bundle))
   residual = [one(R)]
   for i in 1:(n - oriented)
-    a = ambient[2i] - sum(paired[2j]*residual[i - j + 1] for j in 1:i)
+    a = ambient[2i] - sum(paired[2j] * residual[i - j + 1] for j in 1:i)
     push!(residual, a)
     i > m && push!(rels, a)
   end
   if oriented
     e = m > 0 ? last(x) : R(component === :plus ? 1 : -1)
-    m > 0 && push!(rels, e^2 - (-1)^m*residual[m + 1])
-    push!(rels, prod(last, blocks)*e - _lift_class(incl, E.euler))
+    m > 0 && push!(rels, e^2 - (-1)^m * residual[m + 1])
+    push!(rels, prod(last, blocks) * e - _lift_class(incl, E.euler))
   end
   B, _ = quo(R, ideal(R, rels))
   return B, B.(classes), B(ambient), B.(y), x, y
@@ -134,9 +134,9 @@ isotropic Grassmannian description in [Darondeau and Pragacz, Sections 2–3](ht
 function _isotropic_tangent(E::IsotropicBundle, blocks, ambient)
   S = sum(blocks)
   D = dual(S)
-  T = D*(ambient-S-D) + (E.alternating ? symmetric_power(D, 2) : exterior_power(D, 2))
+  T = D * (ambient - S - D) + (E.alternating ? symmetric_power(D, 2) : exterior_power(D, 2))
   for j in eachindex(blocks), i in 1:(j - 1)
-    T += dual(blocks[i])*blocks[j]
+    T += dual(blocks[i]) * blocks[j]
   end
   return T
 end
@@ -151,13 +151,13 @@ integrates nontrivially. Normalize its coefficient using the given class of
 fibre integral one. This also works when the base lacks a point class.
 """
 function _fiber_integral(B, A, x, y, section)
-  order = isempty(y) ? degrevlex(x) : degrevlex(x)*degrevlex(y)
+  order = isempty(y) ? degrevlex(x) : degrevlex(x) * degrevlex(y)
   I = modulus(B)
   nf = normal_form(lift(section), I; ordering=order)
   r = length(x)
   exponent, scale = only(
     (v[1:r], a) for (a, v) in coefficients_and_exponents(nf) if
-                    all(iszero, v[(r + 1):end])
+    all(iszero, v[(r + 1):end])
   )
   P = A isa MPolyQuoRing ? base_ring(A) : A
   integrate = b -> begin
@@ -165,10 +165,10 @@ function _fiber_integral(B, A, x, y, section)
     result = zero(P)
     for (a, v) in coefficients_and_exponents(f)
       if v[1:r] == exponent
-        result += a*monomial(P, v[(r + 1):end])
+        result += a * monomial(P, v[(r + 1):end])
       end
     end
-    A(inv(scale)*result)
+    A(inv(scale) * result)
   end
   return MapFromFunc(B, A, integrate)
 end
@@ -219,23 +219,23 @@ function flag_bundle(
   B, classes, c, images, x, y = _isotropic_ring(E, ds, component, string(symbol))
   X = parent(E)
   d = last(ds)
-  equations = div(d*(E.alternating ? d-1 : d+1), 2)
-  relative_dim = sum(s*(r-i) for (s, i) in zip(ranks, ds)) - equations
-  Y = AbstractVariety(dim(X)+relative_dim, B)
+  equations = div(d * (E.alternating ? d - 1 : d + 1), 2)
+  relative_dim = sum(s * (r - i) for (s, i) in zip(ranks, ds)) - equations
+  Y = AbstractVariety(dim(X) + relative_dim, B)
   bundles = [AbstractBundle(Y, s, a) for (s, a) in zip(ranks, classes)]
   set_tautological_bundles(Y, bundles)
   T = _isotropic_tangent(E, bundles, AbstractBundle(Y, r, c))
   # The integral of the top relative Chern class is the Weyl group index.
   cells = divexact(
-    ZZ(2)^(d-maximal)*factorial(ZZ(n)),
-    factorial(ZZ(n-d))*prod(factorial(ZZ(r)) for r in ranks),
+    ZZ(2)^(d - maximal) * factorial(ZZ(n)),
+    factorial(ZZ(n - d)) * prod(factorial(ZZ(r)) for r in ranks),
   )
-  section = inv(QQ(cells))*top_chern_class(T)
+  section = inv(QQ(cells)) * top_chern_class(T)
   push = _fiber_integral(B, chow_ring(X), x, y, section)
   p = AbstractVarietyMap(Y, X, images, push)
   set_structure_map(Y, p)
   p.T = T
-  p.O1 = -sum((length(ds)-i+1)*chern_class(F, 1) for (i, F) in enumerate(bundles))
+  p.O1 = -sum((length(ds) - i + 1) * chern_class(F, 1) for (i, F) in enumerate(bundles))
   set_polarization(Y, polarization(p))
   if isdefined(X, :point)
     set_point_class(Y, section * pullback(p, point_class(X)))

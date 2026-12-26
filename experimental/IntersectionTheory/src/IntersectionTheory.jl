@@ -7,7 +7,8 @@ import ..Oscar: AffAlgHom, IntegerUnion, MPolyDecRingElem, OO, RationalUnion, Ri
 import ..Oscar: _homogeneous_components, base, basis, betti_numbers, canonical_bundle,
   chern_class, chow_ring, codomain, compose, degree, det, dim, domain, dual,
   euler_characteristic, exterior_power, fixed_points, gens, graph, hilbert_polynomial,
-  hom, identity_map, integral, intersection_matrix, localization, map, number_of_fixed_points,
+  hom, identity_map, integral, intersection_matrix, localization, map,
+  number_of_fixed_points,
   partitions, product, pullback, pushforward, rank, signature, symmetric_power,
   trivial_line_bundle
 

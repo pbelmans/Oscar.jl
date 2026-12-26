@@ -175,7 +175,8 @@ julia> dim(X), degree(X), canonical_class(X) == -8*polarization(X)
 (10, 12, true)
 ```
 """
-abstract_spinor_variety(n::IntegerUnion; base::Ring=QQ) = abstract_flag_variety(:D, n, n; base)
+abstract_spinor_variety(n::IntegerUnion; base::Ring=QQ) =
+  abstract_flag_variety(:D, n, n; base)
 
 @doc raw"""
     abstract_freudenthal_variety(; base=QQ) -> WeylFlagVariety
@@ -772,7 +773,7 @@ function _next_weak_level(A::SchubertChowRing, level)
   next = Set{WeylGroupElem}()
   simple = gens(weyl_group(A.roots))
   for u in level, s in simple
-    v = s*u
+    v = s * u
     length(v) > length(u) && _is_minimal(A, v) && push!(next, v)
   end
   return next
@@ -1067,7 +1068,7 @@ function _fixed_point(C, w::WeylGroupElem)
     h = -q[i]
     push!(heights, h)
     for j in eachindex(q)
-      q[j] += h*C[i, j]
+      q[j] += h * C[i, j]
     end
   end
   return q, heights
@@ -1091,7 +1092,7 @@ function _left_ascents(X::WeylFlagVariety, k::Int)
   for (j, u) in enumerate(indices)
     length(u) == k && break
     for (i, s) in enumerate(simple)
-      v = s*u
+      v = s * u
       length(v) > length(u) && _is_minimal(chow_ring(X), v) || continue
       l = get!(positions, v) do
         push!(indices, v)
@@ -1276,7 +1277,7 @@ function _intersection_product(x::SchubertChowRingElem, y::SchubertChowRingElem)
   for (u, a) in x.terms
     b = get(y.terms, _dual_index(A, u), nothing)
     if !isnothing(b)
-      c += a*b
+      c += a * b
     end
   end
   result = zero(A)
@@ -1303,12 +1304,12 @@ function _dense_schubert_product(X, x, y, p, q)
     length(w) < max(p, q) && continue
     _, heights = _fixed_point(C, w)
     r = _restriction_column(w, heights, edges, length(indices))
-    a = sum(c*r[j] for (j, c) in xs)
-    b = sum(c*r[j] for (j, c) in ys)
-    value = a*b
+    a = sum(c * r[j] for (j, c) in xs)
+    b = sum(c * r[j] for (j, c) in ys)
+    value = a * b
     for (j, c) in lower
       if !iszero(r[j])
-        value -= c*r[j]
+        value -= c * r[j]
       end
     end
     iszero(value) && continue
@@ -1349,7 +1350,7 @@ end
 function _sparse_schubert_product(x, y, cache)
   z = zero(parent(x))
   for (u, a) in x.terms, (v, b) in y.terms
-    _multiply_basis!(z, u, v, a*b, cache)
+    _multiply_basis!(z, u, v, a * b, cache)
   end
   return z
 end

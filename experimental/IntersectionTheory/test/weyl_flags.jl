@@ -10,13 +10,13 @@
       @test parent(x^1) === A
       @test x^1 !== x
     end
-    @test h^big(6) == h^ZZ(6) == 16*point_class(X)
+    @test h^big(6) == h^ZZ(6) == 16 * point_class(X)
   end
 end
 
 function Oscar.ConformanceTests.generate_element(A::SchubertChowRing)
   X = WeylFlagVariety(A)
-  return A(rand(-2:2)) + rand(-2:2)*polarization(X) + rand(-2:2)*point_class(X)
+  return A(rand(-2:2)) + rand(-2:2) * polarization(X) + rand(-2:2) * point_class(X)
 end
 
 # Test arithmetic and grading over both coefficient rings, including nonunits.
@@ -29,17 +29,19 @@ end
     Oscar.ConformanceTests.test_Ring_interface(A; reps=3)
     @test coefficient_ring(A) === coefficient_ring(h) === K
     @test coefficient_ring_type(A) == coefficient_ring_type(typeof(h)) == typeof(K)
-    @test h^2/2 == divexact(h^2, ZZ(2)) == s
+    @test h^2 / 2 == divexact(h^2, ZZ(2)) == s
     @test divexact(h^2, A(2); check=false) == s
-    @test divexact(h^2, h)*h == h^2
-    @test divexact(h^2 + h^3, h + h^2)*(h + h^2) == h^2 + h^3
-    @test divexact((2 + h)*(1 - s), 2 + h) == 1 - s
+    @test divexact(h^2, h) * h == h^2
+    @test divexact(h^2 + h^3, h + h^2) * (h + h^2) == h^2 + h^3
+    @test divexact((2 + h) * (1 - s), 2 + h) == 1 - s
     @test !first(divides(one(A), h))
     @test !first(divides(h, zero(A)))
     @test first(divides(zero(A), zero(A)))
     @test_throws DivideError divexact(h, 0)
     @test_throws DivideError divexact(zero(A), zero(A))
-    @test_throws ArgumentError divexact(h, polarization(abstract_lagrangian_grassmannian(3)))
+    @test_throws ArgumentError divexact(
+      h, polarization(abstract_lagrangian_grassmannian(3))
+    )
     @test is_constant(A(2)) && is_constant(zero(A)) && !is_constant(1 + h)
     @test constant_coefficient(2 + h) == K(2)
     @test is_unit(1 - h) && !is_unit(h)
@@ -55,8 +57,8 @@ end
       @test_throws ErrorException divexact(h, 2)
       @test !first(divides(s, h))
     else
-      @test h/2 == QQ(1, 2)*h
-      @test divexact(s, h) == h/2
+      @test h / 2 == QQ(1, 2) * h
+      @test divexact(s, h) == h / 2
     end
 
     x = 1 + h - s
@@ -105,19 +107,19 @@ end
     @test iszero(h - h)
     @test isone(h^0)
     @test h^5 == 0
-    @test (1 + h)^3 == 1 + 3*h + 3*h^2 + h^3
-    @test (1 - h + h ^ 2)[1] == -h
-    @test (1 - h + h ^ 2)[0:2] == [one(A), -h, h^2]
+    @test (1 + h)^3 == 1 + 3 * h + 3 * h^2 + h^3
+    @test (1 - h + h^2)[1] == -h
+    @test (1 - h + h^2)[0:2] == [one(A), -h, h^2]
     @test is_graded(A) && is_z_graded(A)
     @test is_homogeneous(h^2) && is_homogeneous(zero(A))
     @test !is_homogeneous(h + 1)
     @test degree(Int, h^2) == 2
-    @test degree(h^2) == 2*degree(h)
+    @test degree(h^2) == 2 * degree(h)
     @test homogeneous_component(h + h^2, degree(h)) == h
     @test_throws ArgumentError degree(zero(A))
     @test_throws ArgumentError degree(h + 1)
     @test coeff(h^2, W([1, 2])) == 1
-    @test integral(1 + h + A(1//2)*h^4) == 1
+    @test integral(1 + h + A(1//2) * h^4) == 1
     @test sprint(show, 1 - h) == "1 - sigma[2]"
     @test sprint(show, zero(A)) == "0"
 
@@ -152,7 +154,7 @@ end
       @test base(X) === ZZ
       @test dim(X) == d
       @test degree(X) == deg
-      @test canonical_class(X) == -index*polarization(X)
+      @test canonical_class(X) == -index * polarization(X)
     end
     X = abstract_spinor_variety(5)
     @test base(X) === QQ
@@ -168,13 +170,13 @@ end
     @test betti_numbers(X) == betti_numbers(F)
     x, y = basis(X, 1)
     @test iszero(x^4) && iszero(y^4)
-    @test integral(x^2*y^3) == 1
-    @test integral((2*x - y)^5) == 40
-    @test canonical_class(X) == -3*(x+y)
+    @test integral(x^2 * y^3) == 1
+    @test integral((2 * x - y)^5) == 40
+    @test canonical_class(X) == -3 * (x + y)
     Y = abstract_flag_variety(root_system((:A, 1), (:A, 2)), [1, 2])
     u, v = basis(Y, 1)
     @test iszero(u^2) && iszero(v^3)
-    @test u*v^2 == point_class(Y)
+    @test u * v^2 == point_class(Y)
     @test degree(Y) == 3
     @test euler_number(Y) == sum(betti_numbers(Y)) == 6
   end
@@ -221,9 +223,9 @@ end
       @test betti_numbers(X) == length.(basis(X))
       @test euler_number(X) == sum(betti_numbers(X)) == cells
       @test degree(X) == deg
-      @test canonical_class(X) == -index*h
+      @test canonical_class(X) == -index * h
       # Force successive Chevalley steps, bypassing the top-power formula.
-      @test h^(d-1)*h == deg*point_class(X)
+      @test h^(d - 1) * h == deg * point_class(X)
     end
     X = abstract_flag_variety(root_system(:E, 8))
     @test dim(X) == 120
@@ -246,7 +248,7 @@ end
     )
     for n in 1:8
       degrees[:A, n] = collect(2:(n + 1))
-      n >= 2 && (degrees[:B, n] = degrees[:C, n] = collect(2:2:2n))
+      n >= 2 && (degrees[:B, n] = degrees[:C, n] = collect(2:2:(2n)))
       n >= 4 && (degrees[:D, n] = [2:2:(2n - 2); n])
     end
     full = Dict(
@@ -284,14 +286,14 @@ end
       a, b = basis(Q, n - 1)
       @test polarization(Q)^(n - 1) == a + b
       @test integral(a^2) == integral(b^2) == isodd(n)
-      @test integral(a*b) == iseven(n)
+      @test integral(a * b) == iseven(n)
     end
     X = abstract_flag_variety(root_system(:C, 3), [3]; base=ZZ)
     h = polarization(X)
     a = only(basis(X, 2))
-    @test h^2 == 2*a
-    @test a^2 == 2*only(basis(X, 4))
-    @test a^3 == 2*point_class(X)
+    @test h^2 == 2 * a
+    @test a^2 == 2 * only(basis(X, 4))
+    @test a^3 == 2 * point_class(X)
     @test intersection_matrix(basis(X, 3)) == matrix(ZZ, [0 1; 1 0])
     @test intersection_matrix(X) == intersection_matrix(reduce(vcat, basis(X)))
 
@@ -302,9 +304,9 @@ end
     a, b, c = basis(Y, 8)
     @test H^4 == s + t
     @test s^2 == a + b + c
-    @test t^2 == a + 2*b + 2*c
-    @test s*t == 2*b + c
-    @test H^8 == 2*a + 7*b + 5*c
+    @test t^2 == a + 2 * b + 2 * c
+    @test s * t == 2 * b + c
+    @test H^8 == 2 * a + 7 * b + 5 * c
     @test intersection_matrix(basis(Y, 8)) == identity_matrix(QQ, 3)
     @test integral(s^4) == 3
     @test integral(t^4) == 9
@@ -312,9 +314,9 @@ end
     F = abstract_flag_variety(root_system(:F, 4), [4])
     f, g = basis(F, 4)
     h = polarization(F)
-    @test integral(f^2*h^7) == integral(s^2*H^8) == 14
-    @test integral(f*g*h^7) == integral(s*t*H^8) == 19
-    @test integral(g^2*h^7) == integral(t^2*H^8) == 26
+    @test integral(f^2 * h^7) == integral(s^2 * H^8) == 14
+    @test integral(f * g * h^7) == integral(s * t * H^8) == 19
+    @test integral(g^2 * h^7) == integral(t^2 * H^8) == 26
     Z = abstract_cayley_plane(; presentation=:polynomial)
     @test degree(Y) == degree(Z)
     @test betti_numbers(Y) == betti_numbers(Z)
@@ -335,7 +337,7 @@ end
           identity_matrix(QQ, length(B[k + 1]))
       end
       for u in B[3], v in B[3], w in B[2]
-        @test (u*v)*w == u*(v*w)
+        @test (u * v) * w == u * (v * w)
       end
     end
   end
@@ -360,7 +362,7 @@ end
       X = abstract_flag_variety(root_system(:B, n), [1]; base=ZZ)
       h = polarization(X)
       for (k, classes) in enumerate(basis(X))
-        @test h^(k-1) == (k <= n ? 1 : 2) * only(classes)
+        @test h^(k - 1) == (k <= n ? 1 : 2) * only(classes)
       end
     end
 
@@ -370,11 +372,11 @@ end
     x, y = basis(X, 1)
     z = y - x
     a = schubert_class(X, [1, 2, 1])
-    @test x^2 + z^2 == x*z
-    @test x^3 == 2*a
+    @test x^2 + z^2 == x * z
+    @test x^3 == 2 * a
     @test iszero(a^2)
-    @test x^2*z*a == point_class(X)
-    @test all(iseven(ZZ(integral(x^k*z^(6-k)))) for k in 0:6)
+    @test x^2 * z * a == point_class(X)
+    @test all(iseven(ZZ(integral(x^k * z^(6 - k)))) for k in 0:6)
   end
 
   @testset "Lagrangian Giambelli" begin
@@ -383,18 +385,18 @@ end
       X = abstract_flag_variety(root_system(:C, n), [n]; base=ZZ)
       special(i) = schubert_class(X, (n - i + 1):n)
       for i in 1:n
-        rhs = sum(((-1)^(k+1) * special(i+k) * special(i-k) for k in 1:min(i, n - i));
+        rhs = sum(((-1)^(k + 1) * special(i + k) * special(i - k) for k in 1:min(i, n - i));
           init=zero(chow_ring(X)))
-        @test special(i)^2 == 2*rhs
+        @test special(i)^2 == 2 * rhs
       end
     end
     X = abstract_flag_variety(root_system(:C, 4), [4]; base=ZZ)
     a, b, c, d = [schubert_class(X, i:4) for i in 4:-1:1]
-    s21, s31, s32 = a*b-2*c, a*c-2*d, b*c-2*d*a
+    s21, s31, s32 = a * b - 2 * c, a * c - 2 * d, b * c - 2 * d * a
     @test s21 == schubert_class(X, [4, 3, 4])
     @test s31 == schubert_class(X, [2, 4, 3, 4])
     @test s32 == schubert_class(X, [3, 2, 4, 3, 4])
-    @test s32*a - s31*b + c*s21 == schubert_class(X, [4, 3, 2, 4, 3, 4])
+    @test s32 * a - s31 * b + c * s21 == schubert_class(X, [4, 3, 2, 4, 3, 4])
   end
 
   @testset "Adjoint and coadjoint presentations" begin
@@ -404,26 +406,29 @@ end
     h = polarization(X)
     s = schubert_class(X, [2, 3, 2, 1])
     a, b = basis(X, 8)
-    @test s^2 == 6*a + 8*b
-    @test schubert_class(X, [4, 3, 2, 1])^2 == a+b
-    @test h^8 == 12*s^2
-    @test iszero(3*h^12 - 18*h^8*s + 24*h^4*s^2 + 8*s^3)
-    @test (integral(a*h^7), integral(b*h^7)) == (16, 40)
+    @test s^2 == 6 * a + 8 * b
+    @test schubert_class(X, [4, 3, 2, 1])^2 == a + b
+    @test h^8 == 12 * s^2
+    @test iszero(3 * h^12 - 18 * h^8 * s + 24 * h^4 * s^2 + 8 * s^3)
+    @test (integral(a * h^7), integral(b * h^7)) == (16, 40)
 
     Y = abstract_flag_variety(R, [4])
     h = polarization(Y)
     s = schubert_class(Y, [1, 2, 3, 4])
-    @test iszero(2*h^8 - 6*h^4*s + 3*s^2)
-    @test 11*h^12 == 26*h^8*s
+    @test iszero(2 * h^8 - 6 * h^4 * s + 3 * s^2)
+    @test 11 * h^12 == 26 * h^8 * s
 
     Z = abstract_flag_variety(root_system(:E, 6), [2])
     h = polarization(Z)
     s = schubert_class(Z, [3, 4, 2])
     t = schubert_class(Z, [1, 3, 4, 2])
-    @test iszero(h^8 - 6*h^5*s + 3*h^4*t + 9*h^2*s^2 - 12*h*s*t + 6*t^2)
-    @test iszero(h^9 - 4*h^6*s + 3*h^5*t + 3*h^3*s^2 - 6*h^2*s*t + 2*s^3)
+    @test iszero(h^8 - 6 * h^5 * s + 3 * h^4 * t + 9 * h^2 * s^2 - 12 * h * s * t + 6 * t^2)
     @test iszero(
-      -97*h^12 + 442*h^9*s - 247*h^8*t - 507*h^6*s^2 + 624*h^5*s*t - 156*h^2*s^2*t
+      h^9 - 4 * h^6 * s + 3 * h^5 * t + 3 * h^3 * s^2 - 6 * h^2 * s * t + 2 * s^3
+    )
+    @test iszero(
+      -97 * h^12 + 442 * h^9 * s - 247 * h^8 * t - 507 * h^6 * s^2 + 624 * h^5 * s * t -
+      156 * h^2 * s^2 * t,
     )
   end
 
@@ -433,10 +438,10 @@ end
     h = polarization(X)
     s = schubert_class(X, [2, 4, 5, 6, 7])
     t = schubert_class(X, [6, 5, 4, 2, 3, 4, 5, 6, 7])
-    @test s^2 == 2*first(basis(X, 9))*h
-    @test iszero(s^2 - 10*s*h^5 + 2*t*h + 4*h^10)
-    @test iszero(2*s*t - 12*s*h^9 + 2*t*h^5 + 5*h^14)
-    @test iszero(t^2 + 922*s*h^13 - 198*t*h^9 - 385*h^18)
+    @test s^2 == 2 * first(basis(X, 9)) * h
+    @test iszero(s^2 - 10 * s * h^5 + 2 * t * h + 4 * h^10)
+    @test iszero(2 * s * t - 12 * s * h^9 + 2 * t * h^5 + 5 * h^14)
+    @test iszero(t^2 + 922 * s * h^13 - 198 * t * h^9 - 385 * h^18)
     @test integral(t^3) == 2
     # Compare localization on sums with successive Chevalley steps.
     @test h^9 * h^9 == h^18
@@ -454,15 +459,15 @@ end
       x = sum(i * b for (i, b) in enumerate(B))
       y = sum((-1)^i * b for (i, b) in enumerate(D))
       expected = sum((-1)^i * i for i in eachindex(B)) * point_class(X)
-      @test x*y == y*x == expected
-      @test last(D)*x == x*last(D) == length(B)*point_class(X)
+      @test x * y == y * x == expected
+      @test last(D) * x == x * last(D) == length(B) * point_class(X)
       @test iszero(x * (y * polarization(X)))
     end
     a, b = basis(X, 5)[1:2]
     u, v = dual_basis(X, 5)[1:2]
-    @test iszero((a + b)*(u - v))
-    @test (1 + a)*(1 + u) == 1 + a + u + point_class(X)
-    @test polarization(X)^4 * polarization(X)^6 == degree(X)*point_class(X)
+    @test iszero((a + b) * (u - v))
+    @test (1 + a) * (1 + u) == 1 + a + u + point_class(X)
+    @test polarization(X)^4 * polarization(X)^6 == degree(X) * point_class(X)
   end
 end
 
@@ -483,10 +488,10 @@ end
       for (p, q) in ((2, 2), (2, 3), (3, 3))
         p + q < dim(X) || continue
         x = sum((-1)^i * scale * b for (i, b) in enumerate(B[p + 1]))
-        y = sum((2*i - 1) * b for (i, b) in enumerate(B[q + 1]))
+        y = sum((2 * i - 1) * b for (i, b) in enumerate(B[q + 1]))
         expected = IT._sparse_schubert_product(x, y, IT._RestrictionCache())
         @test IT._dense_schubert_product(X, x, y, p, q) == expected
-        @test x*y == y*x == expected
+        @test x * y == y * x == expected
       end
     end
     X = abstract_flag_variety(:A, 5; base=K)
@@ -510,7 +515,7 @@ end
     X = abstract_flag_variety(R, marked)
     W = weyl_group(R)
     levi = gens(W)[setdiff(1:rank(R), marked)]
-    indices = [w for w in W if all(s -> length(w*s) > length(w), levi)]
+    indices = [w for w in W if all(s -> length(w * s) > length(w), levi)]
     sort!(indices; by=word)
     B = basis(X)
     @test length.(B) == betti_numbers(X)
@@ -552,9 +557,9 @@ end
   @test_throws ArgumentError schubert_class(X, UInt8[2, 2])
   @test_throws ArgumentError abstract_flag_variety(root_system(X), UInt8[0])
   @test hash(a) == hash(deepcopy(a))
-  @test all(iszero, (a-a, a+(-a), 0*a, a^3))
+  @test all(iszero, (a - a, a + (-a), 0 * a, a^3))
   @test all(isone, (one(chow_ring(X)), a^0))
-  @test integral((QQ(1, 2)*a)^2) == QQ(1, 4)
+  @test integral((QQ(1, 2) * a)^2) == QQ(1, 4)
   @test all(dual_basis(X)[k + 1] == dual_basis(X, k) for k in 0:dim(X))
   @test intersection_matrix(X)^2 == identity_matrix(QQ, 6)
 
@@ -565,7 +570,7 @@ end
   S = root_system(C[[2, 1], [2, 1]])
   for i in 1:2
     Y = abstract_flag_variety(R, [i])
-    Z = abstract_flag_variety(S, [3-i])
+    Z = abstract_flag_variety(S, [3 - i])
     @test degree(Y) == degree(Z) == (i == 1 ? 2 : 1)
     @test betti_numbers(Y) == betti_numbers(Z)
     @test integral(canonical_class(Y)^3) == integral(canonical_class(Z)^3)

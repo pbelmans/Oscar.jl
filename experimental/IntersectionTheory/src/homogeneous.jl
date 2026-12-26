@@ -109,7 +109,7 @@ trivial_line_bundle(X::WeylFlagVariety) =
 
 """Return the line bundle of weight `n` times the sum of the marked fundamental weights."""
 line_bundle(X::WeylFlagVariety, n::IntegerUnion) =
-  _weight_bundle(X, _WeightMultiset(n*_polarization_weight(X) => 1))
+  _weight_bundle(X, _WeightMultiset(n * _polarization_weight(X) => 1))
 
 """Read the fundamental-weight coordinates of an integral divisor on `X`."""
 function _divisor_weight(X::WeylFlagVariety, D::SchubertChowRingElem)
@@ -117,7 +117,7 @@ function _divisor_weight(X::WeylFlagVariety, D::SchubertChowRingElem)
   w = zero(weight_lattice(root_system(X)))
   for (v, c) in D.terms
     @req isone(denominator(c)) "Expected an integral divisor"
-    w += ZZ(c)*fundamental_weight(root_system(X), Int(v[1]))
+    w += ZZ(c) * fundamental_weight(root_system(X), Int(v[1]))
   end
   return w
 end
@@ -144,16 +144,16 @@ end
 
 """Multiply a virtual character by an integer."""
 *(n::IntegerUnion, F::HomogeneousBundle) =
-  _weight_bundle(parent(F), _WeightMultiset(w => n*m for (w, m) in F.weights))
+  _weight_bundle(parent(F), _WeightMultiset(w => n * m for (w, m) in F.weights))
 
 """Scale weight multiplicities on the right."""
-*(F::HomogeneousBundle, n::IntegerUnion) = n*F
+*(F::HomogeneousBundle, n::IntegerUnion) = n * F
 
 """Return the homogeneous bundle of linear maps."""
-hom(F::HomogeneousBundle, G::HomogeneousBundle) = dual(F)*G
+hom(F::HomogeneousBundle, G::HomogeneousBundle) = dual(F) * G
 
 """Return the additive inverse in equivariant K-theory."""
--(F::HomogeneousBundle) = (-1)*F
+-(F::HomogeneousBundle) = (-1) * F
 
 """Subtract two virtual characters."""
 -(F::HomogeneousBundle, G::HomogeneousBundle) = F + (-G)
@@ -164,7 +164,7 @@ function *(F::HomogeneousBundle, G::HomogeneousBundle)
   weights = _WeightMultiset()
   for (u, m) in F.weights, (v, n) in G.weights
     w = u + v
-    weights[w] = get(weights, w, 0) + m*n
+    weights[w] = get(weights, w, 0) + m * n
   end
   return _weight_bundle(parent(F), weights)
 end
@@ -176,7 +176,7 @@ dual(F::HomogeneousBundle) =
 """Return the line of weight equal to the sum of the weights with multiplicity."""
 function det(F::HomogeneousBundle)
   X = parent(F)
-  w = sum((m*u for (u, m) in F.weights); init=zero(weight_lattice(root_system(X))))
+  w = sum((m * u for (u, m) in F.weights); init=zero(weight_lattice(root_system(X))))
   return _weight_bundle(X, _WeightMultiset(w => 1))
 end
 
@@ -205,18 +205,18 @@ for the splitting principle.
 function _character_power(F::HomogeneousBundle, k::IntegerUnion, alternating::Bool)
   @req k >= 0 "Expected a nonnegative degree"
   if alternating && k > rank(F) && all(>(0), values(F.weights))
-    return 0*F
+    return 0 * F
   end
   k = Int(k)
   terms = [_WeightMultiset() for _ in 0:k]
   terms[1][zero(weight_lattice(root_system(parent(F))))] = 1
   for (w, m) in F.weights
     for i in k:-1:1, j in 1:i
-      c = alternating ? binomial(m, ZZ(j)) : binomial(m+j-1, ZZ(j))
+      c = alternating ? binomial(m, ZZ(j)) : binomial(m + j - 1, ZZ(j))
       iszero(c) && continue
       for (v, b) in terms[i - j + 1]
-        u = v + j*w
-        terms[i + 1][u] = get(terms[i + 1], u, 0) + c*b
+        u = v + j * w
+        terms[i + 1][u] = get(terms[i + 1], u, 0) + c * b
       end
     end
   end
@@ -237,15 +237,15 @@ exterior_power(F::HomogeneousBundle, k::IntegerUnion) = _character_power(F, k, t
 function _characteristic_series(weights, q, z, kind::Symbol)
   s = kind === :character ? zero(parent(z)) : one(parent(z))
   for (w, m) in weights
-    a = sum((w[i]*q[i] for i in eachindex(q)); init=QQ(0))
+    a = sum((w[i] * q[i] for i in eachindex(q)); init=QQ(0))
     if kind === :character
-      s += m * exp(a*z)
+      s += m * exp(a * z)
     else
       iszero(a) && continue
-      factor = kind === :todd ? divexact(a*z, 1-exp(-a*z)) : 1 + a*z
+      factor = kind === :todd ? divexact(a * z, 1 - exp(-a * z)) : 1 + a * z
       # Formal powers in the truncated series ring, also for virtual bundles.
       if abs(m) > typemax(Int)
-        s *= exp(m*log(factor))
+        s *= exp(m * log(factor))
       else
         s *= m > 0 ? factor^Int(m) : inv(factor)^Int(-m)
       end
@@ -269,7 +269,7 @@ function _schubert_characteristic(F::HomogeneousBundle, k::Int; kind::Symbol=:ch
   A = chow_ring(X)
   C = Int.(Matrix(cartan_matrix(A.roots)))
   weights = [(RootSpaceElem(w), m) for (w, m) in F.weights]
-  _, z = power_series_ring(QQ, k+1+(kind === :todd), :z; model=:capped_absolute)
+  _, z = power_series_ring(QQ, k + 1 + (kind === :todd), :z; model=:capped_absolute)
   indices, edges = _left_ascents(X, k)
   lower = typeof(z)[]
   result = zero(A)
@@ -279,7 +279,7 @@ function _schubert_characteristic(F::HomogeneousBundle, k::Int; kind::Symbol=:ch
     s = _characteristic_series(weights, q, z, kind)
     for (j, b) in enumerate(lower)
       if !iszero(r[j])
-        s -= r[j]*b
+        s -= r[j] * b
       end
     end
     s *= inv(QQ(r[i]))
@@ -313,7 +313,7 @@ function chern_class(F::HomogeneousBundle, k::IntegerUnion)
   if k == 1
     return _divisor_class(X, only(keys(det(F).weights)))
   end
-  k == dim(X) && F == tangent_bundle(X) && return euler_number(X)*point_class(X)
+  k == dim(X) && F == tangent_bundle(X) && return euler_number(X) * point_class(X)
   _cache_chern!(F, k)
   return F.chern[k]
 end
@@ -346,7 +346,7 @@ total_chern_class(X::WeylFlagVariety) = total_chern_class(tangent_bundle(X))
 """Use the canonical divisor and Euler characteristic directly at the two ends."""
 function chern_class(X::WeylFlagVariety, k::IntegerUnion)
   k == 1 && return -canonical_class(X)
-  k == dim(X) && return euler_number(X)*point_class(X)
+  k == dim(X) && return euler_number(X) * point_class(X)
   return chern_class(tangent_bundle(X), k)
 end
 
@@ -377,7 +377,7 @@ function _localized_chern_numbers(X::WeylFlagVariety, parts)
   # Weyl element, so consume it immediately without keeping a reference.
   for (_, w) in Oscar.WeylIteratorNoCopy(_polarization_weight(X))
     q, _ = _fixed_point(C, w)
-    s = prod(1 + a*t for a in roots*q)
+    s = prod(1 + a * t for a in roots * q)
     c = [coeff(s, i) for i in 1:dim(X)]
     scale = divexact(D, last(c))
     for (j, lambda) in enumerate(parts)
@@ -408,8 +408,8 @@ function chern_number(X::WeylFlagVariety, lambda::AbstractVector{<:IntegerUnion}
     d = dim(X)
     b = betti_numbers(X)
     # Twice the quadratic Taylor coefficient of the chi-y genus at -1.
-    moment = sum(k*(k-1)*b[k + 1] for k in 0:d)
-    return base(X)(6*moment - div(d*(3d-5), 2)*sum(b))
+    moment = sum(k * (k - 1) * b[k + 1] for k in 0:d)
+    return base(X)(6 * moment - div(d * (3d - 5), 2) * sum(b))
   end
   return only(_localized_chern_numbers(X, (collect(Int, lambda),)))
 end
@@ -444,7 +444,7 @@ function _weyl_index(lambda::WeightLatticeElem)
   index = QQ(1)
   for i in 1:number_of_positive_roots(R)
     b = positive_coroot(R, i)
-    index *= 1 + sum(lambda[j]*b[j] for j in 1:rank(R))/height(b)
+    index *= 1 + sum(lambda[j] * b[j] for j in 1:rank(R)) / height(b)
     iszero(index) && break
   end
   return ZZ(index)
@@ -458,7 +458,7 @@ lines. The flag fibre has trivial higher structure-sheaf cohomology.
 See `_weyl_index` for the index polynomial.
 """
 function Oscar.euler_characteristic(F::HomogeneousBundle)
-  return sum((m*_weyl_index(w) for (w, m) in F.weights); init=ZZ(0))
+  return sum((m * _weyl_index(w) for (w, m) in F.weights); init=ZZ(0))
 end
 
 """Return the index of the bundle of homomorphisms from `F` to `G`."""
@@ -468,7 +468,7 @@ euler_pairing(F::HomogeneousBundle, G::HomogeneousBundle) = euler_characteristic
 function chi(p::IntegerUnion, X::WeylFlagVariety)
   0 <= p <= dim(X) || return ZZ(0)
   p = Int(p)
-  return (-1)^p*betti_numbers(X)[p + 1]
+  return (-1)^p * betti_numbers(X)[p + 1]
 end
 
 """Apply the Todd series to the Chern roots in the rational Schubert ring [Ful98](@cite), Section 3.2."""

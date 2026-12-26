@@ -12,7 +12,7 @@
     @test chi(k, X) == chi(2, X)
   end
   @test iszero(chern_class(S, ZZ(2)^80))
-  @test exterior_power(S, ZZ(2)^80) == 0*S
+  @test exterior_power(S, ZZ(2)^80) == 0 * S
   @test exterior_power(-OO(X, 1), ZZ(2)) == OO(X, 2)
   @test_throws ArgumentError chern_number(X, ZZ(2)^80)
   @test dim(abstract_flag_variety(:A, ZZ(3), ZZ.([1, 3]))) == 5
@@ -30,14 +30,14 @@ end
   @test S^2 == symmetric_power(S, 2) + exterior_power(S, 2)
   @test S^0 == OO(X)
   @test det(dual(S)) == OO(X, -1)
-  @test homogeneous_bundle(X, [1, -1, 0]) == S*OO(X, -1)
+  @test homogeneous_bundle(X, [1, -1, 0]) == S * OO(X, -1)
   @test homogeneous_bundle(X, fundamental_weight(root_system(X), 1)) == S
   @test euler_characteristic(S) == 4
   @test euler_pairing(S, S) == 1
   @test euler_characteristic(OO(X, -1)) == 0
   @test integral(top_chern_class(symmetric_power(S, 3))) == 27
-  @test total_chern_class(S)*total_chern_class(-S) == 1
-  @test chern_character(S*dual(S)) == chern_character(S)*chern_character(dual(S))
+  @test total_chern_class(S) * total_chern_class(-S) == 1
+  @test chern_character(S * dual(S)) == chern_character(S) * chern_character(dual(S))
   @test chern_class(det(S), 1) == polarization(X)
   @test OO(X, polarization(X)) == OO(X, 1)
   @test_throws ArgumentError homogeneous_bundle(X, [-1, 0, 0])
@@ -45,8 +45,8 @@ end
   @test_throws ArgumentError homogeneous_bundle(
     X, fundamental_weight(root_system(:A, 3), 1)
   )
-  @test_throws ArgumentError OO(X, QQ(1, 2)*polarization(X))
-  @test_throws ArgumentError S+OO(abstract_flag_variety(:A, 3, 2))
+  @test_throws ArgumentError OO(X, QQ(1, 2) * polarization(X))
+  @test_throws ArgumentError S + OO(abstract_flag_variety(:A, 3, 2))
   @test_throws ArgumentError chern_number(X, 2, 1)
   @test_throws ArgumentError chern_number(X, 4, 0)
   @test_throws ArgumentError chern_character(
@@ -73,13 +73,13 @@ end
     @test rank(F) == dim(X)
     @test c[1] == -canonical_class(X)
     @test chern_class(canonical_bundle(X), 1) == canonical_class(X)
-    @test c[dim(X)] == top_chern_class(F) == euler_number(X)*point_class(X)
+    @test c[dim(X)] == top_chern_class(F) == euler_number(X) * point_class(X)
     @test chern_numbers(X) == chern_numbers(Y)
     for (lambda, n) in chern_numbers(X)
       @test n == chern_number(X, lambda) == integral(prod(c[i] for i in lambda))
     end
     @test integral(todd_class(X)) == chi(0, X) == 1
-    @test integral(chern_character(F)*todd_class(X)) == euler_characteristic(F)
+    @test integral(chern_character(F) * todd_class(X)) == euler_characteristic(F)
   end
   P = abstract_flag_variety(:A, 2, Int[])
   @test isone(total_chern_class(P))
@@ -88,9 +88,9 @@ end
   E = abstract_flag_variety(:E, 8; base=ZZ)
   @test chern_number(E, 120) == 696729600
   @test integral(top_chern_class(tangent_bundle(E))) == euler_number(E)
-  @test chern_number(E, ones(Int, 120)) == ZZ(2)^120*factorial(ZZ(120))
-  @test ambient_dim(projective_embedding(E)) == ZZ(2)^120-1
-  @test rank(normal_bundle(projective_embedding(E))) == ZZ(2)^120-121
+  @test chern_number(E, ones(Int, 120)) == ZZ(2)^120 * factorial(ZZ(120))
+  @test ambient_dim(projective_embedding(E)) == ZZ(2)^120 - 1
+  @test rank(normal_bundle(projective_embedding(E))) == ZZ(2)^120 - 121
   @test chern_number(E, 1, 119) == chern_number(E, 119, 1) > 0
 end
 
@@ -106,27 +106,27 @@ end
   ]
     f = projective_embedding(X)
     @test ambient_dim(f) == N
-    @test rank(normal_bundle(f)) == -dim(f) == N-dim(X)
-    @test euler_characteristic(OO(X, 1)) == N+1
+    @test rank(normal_bundle(f)) == -dim(f) == N - dim(X)
+    @test euler_characteristic(OO(X, 1)) == N + 1
   end
   X = abstract_flag_variety(:A, 3, 2)
   h = polarization(X)
-  @test ambient_dim(projective_embedding(X, 2*h)) == 19
+  @test ambient_dim(projective_embedding(X, 2 * h)) == 19
   @test_throws ArgumentError projective_embedding(X, -h)
   @test_throws ArgumentError projective_embedding(X, zero(chow_ring(X)))
   f = projective_embedding(X)
   P = codomain(f)
   H = polarization(P)
-  @test pullback(f, H+H^2) == h+h^2
-  @test pushforward(f, 1+h) == 2*H+2*H^2
+  @test pullback(f, H + H^2) == h + h^2
+  @test pushforward(f, 1 + h) == 2 * H + 2 * H^2
   @test pushforward_morphism(f)(point_class(X)) == point_class(P)
   @test pullback_morphism(f)(H) == h
   @test pullback(f, OO(P, 2)) == OO(X, 2)
-  @test pullback(f, OO(P, 1)+OO(P, 2)) == OO(X, 1)+OO(X, 2)
-  @test pushforward(f, OO(X)) == OO(P)-OO(P, -2)
+  @test pullback(f, OO(P, 1) + OO(P, 2)) == OO(X, 1) + OO(X, 2)
+  @test pushforward(f, OO(X)) == OO(P) - OO(P, -2)
   @test codomain(structure_map(X)) === P
   @test pullback(f, tangent_bundle(P)) + tangent_bundle(f) == tangent_bundle(X)
-  @test total_chern_class(normal_bundle(f)) == 1+2*h
+  @test total_chern_class(normal_bundle(f)) == 1 + 2 * h
 end
 
 @testset "Cayley plane and polynomial conversion" begin
@@ -135,22 +135,22 @@ end
   h = polarization(X)
   s, t = basis(X, 4)
   a, b, c = basis(X, 8)
-  u, v = (2*s-t)*h^2, (t-s)*h^2
+  u, v = (2 * s - t) * h^2, (t - s) * h^2
   N = normal_bundle(structure_map(X))
   expected = [
-    15*h, 102*h^2, 414*h^3, 1107*s+1113*t, (2025*s+2079*t)*h,
-    5292*u+8034*v, (4698*u+7218*v)*h, 2751*a+9786*b+7032*c,
-    (963*a+3438*b+2466*c)*h, (153*a+549*b+387*c)*h^2,
+    15 * h, 102 * h^2, 414 * h^3, 1107 * s + 1113 * t, (2025 * s + 2079 * t) * h,
+    5292 * u + 8034 * v, (4698 * u + 7218 * v) * h, 2751 * a + 9786 * b + 7032 * c,
+    (963 * a + 3438 * b + 2466 * c) * h, (153 * a + 549 * b + 387 * c) * h^2,
   ]
-  @test total_chern_class(N) == 1+sum(expected)
-  @test chern_class(X, 2) == 69*h^2
-  @test integral(chern_class(X, 2)*h^14) == 5382
+  @test total_chern_class(N) == 1 + sum(expected)
+  @test chern_class(X, 2) == 69 * h^2
+  @test integral(chern_class(X, 2) * h^14) == 5382
   @test length(chern_numbers(X)) == 231
   @test base(abstract_cayley_plane(; base=ZZ)) === ZZ
   Y = abstract_cayley_plane(; presentation=:polynomial)
   H, S, A, p = gens(Y)
   @test integral(H^16) == 78
-  @test S^2*A == p
+  @test S^2 * A == p
   @test point_class(Y) == p
   @test dim(codomain(structure_map(Y))) == 26
   @test chern_number(Y, 4, 4, 8) == chern_number(X, 4, 4, 8)
@@ -164,7 +164,7 @@ end
   @test Z(point_class(G)) == point_class(Z)
   @test Z(tangent_bundle(G)) == tangent_bundle(Z)
   @test chern_class(Z, ZZ(2)) == Z(chern_class(G, 2))
-  F = Z(ZZ(2)^80*OO(G))
+  F = Z(ZZ(2)^80 * OO(G))
   @test rank(F) == ZZ(2)^80
   @test iszero(top_chern_class(F))
   @test Z(polarization(G)^3) == polarization(Z)^3
@@ -183,22 +183,22 @@ end
   S = homogeneous_bundle(X, [0, 0, 0, 0, 0, 1])
   S2 = homogeneous_bundle(X, [0, 0, 0, 0, 0, 2])
   @test rank(S) == 10 && rank(S2) == 54
-  @test dual(S) == S*OO(X, -1)
-  @test dual(S2) == S2*OO(X, -2)
+  @test dual(S) == S * OO(X, -1)
+  @test dual(S2) == S2 * OO(X, -2)
   @test symmetric_power(S, 2) == S2 + OO(X, 1)
   @test iszero(top_chern_class(S))
   @test euler_characteristic(S) == 27
   @test euler_characteristic(S2) == 351
   A = [dual(S2), dual(S), OO(X)]
   C = A[2:end]
-  E = [F*OO(X, i) for i in 0:11 for F in (i < 3 ? A : C)]
+  E = [F * OO(X, i) for i in 0:11 for F in (i < 3 ? A : C)]
   @test length(E) == euler_number(X)
   @test all(euler_pairing(E[i], E[j]) == (i == j) for i in eachindex(E) for j in 1:i)
 
   # The hyperplane section is F4/P4 (Belmans–Kuznetsov–Smirnov, arXiv:2005.01989).
   Y = abstract_flag_variety(:F, 4, 4)
   T = tangent_bundle(X) - OO(X, 1)
-  @test integral(polarization(X)*top_chern_class(T)) == euler_number(Y) == 24
+  @test integral(polarization(X) * top_chern_class(T)) == euler_number(Y) == 24
 end
 
 @testset "Schubert restrictions and Chern numbers" begin
@@ -230,7 +230,7 @@ end
   X = abstract_flag_variety(:E, 8, 8; base=ZZ)
   c = total_chern_class(X)
   @test integral(c) == euler_number(X) == 240
-  @test chern_number(X, 28, 29) == integral(c[28]*c[29]) > 0
+  @test chern_number(X, 28, 29) == integral(c[28] * c[29]) > 0
 end
 
 @testset "Successive truncations" begin

@@ -61,7 +61,7 @@ function projective_embedding(X::WeylFlagVariety, H::SchubertChowRingElem=polari
   lambda = _divisor_weight(X, H)
   @req all(i -> lambda[i] > 0, A.marked) "The divisor must be ample"
   target = H == polarization(X) ? X.projective_target : Ref{AbstractVariety}()
-  return FlagEmbedding(X, H, _weyl_index(lambda)-1, target)
+  return FlagEmbedding(X, H, _weyl_index(lambda) - 1, target)
 end
 
 """Return the distinguished projective embedding, as for the classical Cayley plane."""
@@ -96,8 +96,8 @@ function pushforward(f::FlagEmbedding, x::SchubertChowRingElem)
   h = polarization(P)
   result = zero(chow_ring(P))
   for k in unique(length.(keys(x.terms)))
-    j = dim(X)-k
-    result += integral(x[k]*polarization(f)^j)*h^(dim(P)-j)
+    j = dim(X) - k
+    result += integral(x[k] * polarization(f)^j) * h^(dim(P) - j)
   end
   return result
 end
@@ -121,7 +121,7 @@ See [Ful98](@cite), Example 3.2.11.
 """
 function normal_bundle(f::FlagEmbedding)
   X = domain(f)
-  return (ambient_dim(f)+1)*line_bundle(X, polarization(f)) - OO(X) - tangent_bundle(X)
+  return (ambient_dim(f) + 1) * line_bundle(X, polarization(f)) - OO(X) - tangent_bundle(X)
 end
 
 """Return the virtual relative tangent class of a projective embedding."""
@@ -143,16 +143,16 @@ function pullback(f::FlagEmbedding, F::AbstractBundle)
   @req parent(F) === P "Expected a bundle on the projective target"
   X = domain(f)
   L = line_bundle(X, polarization(f))
-  F === tangent_bundle(P) && return (dim(P)+1)*L - OO(X)
-  if rank(F) == 1 && total_chern_class(F) == 1+chern_class(F, 1)
+  F === tangent_bundle(P) && return (dim(P) + 1) * L - OO(X)
+  if rank(F) == 1 && total_chern_class(F) == 1 + chern_class(F, 1)
     return OO(X, pullback(f, chern_class(F, 1)))
   end
   d = dim(X)
   c = lift(chern_character(F))
   M = matrix(QQ, [ZZ(i)^j for j in 0:d, i in 0:d])
-  moments = matrix(QQ, d+1, 1, [factorial(ZZ(j))*coeff(c, [j]) for j in 0:d])
+  moments = matrix(QQ, d + 1, 1, [factorial(ZZ(j)) * coeff(c, [j]) for j in 0:d])
   a = solve(M, moments; side=:right)
-  return sum((ZZ(a[i + 1, 1])*L^i for i in 0:d if !iszero(a[i + 1, 1])); init=0*L)
+  return sum((ZZ(a[i + 1, 1]) * L^i for i in 0:d if !iszero(a[i + 1, 1])); init=0 * L)
 end
 
 """Return the Todd class of the virtual relative tangent bundle."""
@@ -167,7 +167,7 @@ tangent bundle, the negative normal bundle for an embedding.
 """
 function pushforward(f::FlagEmbedding, F::HomogeneousBundle)
   @req parent(F) === domain(f) "Expected a bundle on the source"
-  return AbstractBundle(codomain(f), pushforward(f, chern_character(F)*todd_class(f)))
+  return AbstractBundle(codomain(f), pushforward(f, chern_character(F) * todd_class(f)))
 end
 
 ###############################################################################
@@ -186,8 +186,8 @@ function _reduce_schubert(x, rows, R)
   for (w, y, f) in rows
     a = get(x.terms, w, nothing)
     isnothing(a) && continue
-    x -= a*y
-    p += a*f
+    x -= a * y
+    p += a * f
   end
   return x, p
 end
@@ -213,19 +213,19 @@ function _flag_presentation(X, classes, R, degrees)
   for k in 0:d
     @req length(rows[k + 1]) == b[k + 1] "The given classes do not generate in codimension $k"
     for (_, x, p) in rows[k + 1], (y, v, l) in multipliers
-      if k+l > d
-        push!(rels, p*v)
+      if k + l > d
+        push!(rels, p * v)
         continue
       end
       target = rows[k + l + 1]
       z, f = _reduce_schubert(_schubert_product(x, y, cache), target, R)
-      g = p*v-f
+      g = p * v - f
       if iszero(z)
         iszero(g) || push!(rels, g)
       else
         w = argmin(word, keys(z.terms))
         a = inv(z.terms[w])
-        push!(target, (w, a*z, a*g))
+        push!(target, (w, a * z, a * g))
       end
     end
   end
