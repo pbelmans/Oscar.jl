@@ -3,6 +3,7 @@
 # Include all exceptional flags up to the size of the complete F4 flag.
 using Oscar
 using Oscar.IntersectionTheory
+import CodecZlib
 import JSON
 
 const IT = Oscar.IntersectionTheory
@@ -154,7 +155,8 @@ function generate_flags()
       name = string(family, n, "_", join(nodes))
       @info "Computing $name" cells = euler_number(X)
       data = flag_data(X)
-      open(joinpath(output_dir, name * ".json"), "w") do io
+      path = joinpath(output_dir, name * ".json.gz")
+      open(CodecZlib.GzipCompressorStream, path, "w") do io
         println(io, "{")
         println(io, "  \"words\": ", JSON.json(data.words), ",")
         for (field, values) in (("relations", data.relations), ("chern", data.chern))

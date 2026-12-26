@@ -1,6 +1,7 @@
 module IntersectionTheory
 using ..Oscar
 
+import CodecZlib
 import Base: *, +, -, ==, ^, div, one, parent, zero
 import ..AbstractAlgebra: polynomial
 import ..Oscar: AffAlgHom, IntegerUnion, MPolyDecRingElem, OO, RationalUnion, Ring, VarName

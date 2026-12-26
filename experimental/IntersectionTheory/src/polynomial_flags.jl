@@ -43,10 +43,12 @@ function _flag_polynomial(R, terms)
 end
 
 function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
-  file = string(family, n, "_", join(marked), ".json")
+  file = string(family, n, "_", join(marked), ".json.gz")
   path = joinpath(@__DIR__, "..", "data", "flag_presentations", file)
   @req isfile(path) "No stored presentation for this flag. Use presentation=:schubert"
-  data = Oscar.JSON.parsefile(path)
+  data = open(CodecZlib.GzipDecompressorStream, path) do io
+    Oscar.JSON.parse(io)
+  end
   words = [Int.(w) for w in data["words"]]
   degrees = length.(words)
   R, x = graded_polynomial_ring(QQ, :s => 1:length(degrees); weights=degrees)
