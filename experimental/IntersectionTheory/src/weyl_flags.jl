@@ -1185,9 +1185,34 @@ Multiply by bilinear extension of the Schubert products described in [Algorithms
 *(x::SchubertChowRingElem, y::SchubertChowRingElem) =
   _schubert_product(x, y, _RestrictionCache())
 
-"""Multiply two classes using the supplied cache of restrictions on their Weyl group."""
+# In complementary codimensions the intersection matrix is a permutation
+# matrix. Look up only the Poincare duals of the smaller support.
+function _intersection_product(x::SchubertChowRingElem, y::SchubertChowRingElem)
+  A = parent(x)
+  if length(x.terms) > length(y.terms)
+    x, y = y, x
+  end
+  c = zero(base_ring(A))
+  for (u, a) in x.terms
+    b = get(y.terms, _dual_index(A, u), nothing)
+    isnothing(b) || (c += a*b)
+  end
+  result = zero(A)
+  iszero(c) || (result.terms[A.top] = c)
+  return result
+end
+
 function _schubert_product(x::SchubertChowRingElem, y::SchubertChowRingElem, cache)
-  @req parent(x) === parent(y) "Incompatible Chow rings"
+  A = parent(x)
+  @req A === parent(y) "Incompatible Chow rings"
+  (iszero(x) || iszero(y)) && return zero(A)
+  if is_homogeneous(x) && is_homogeneous(y)
+    p = degree(Int, x; check=false)
+    q = degree(Int, y; check=false)
+    d = length(A.top)
+    p + q > d && return zero(A)
+    p + q == d && return _intersection_product(x, y)
+  end
   z = zero(parent(x))
   for (u, a) in x.terms, (v, b) in y.terms
     _multiply_basis!(z, u, v, a*b, cache)

@@ -444,6 +444,28 @@ end
   end
 end
 
+# Pair complementary degrees, including unequal supports and cancellation.
+@testset "Poincare pairing in Schubert coordinates" begin
+  for K in (ZZ, QQ)
+    X = abstract_flag_variety(:A, 4; base=K)
+    for k in 0:dim(X)
+      B = basis(X, k)
+      D = dual_basis(X, k)
+      x = sum(i * b for (i, b) in enumerate(B))
+      y = sum((-1)^i * b for (i, b) in enumerate(D))
+      expected = sum((-1)^i * i for i in eachindex(B)) * point_class(X)
+      @test x*y == y*x == expected
+      @test last(D)*x == x*last(D) == length(B)*point_class(X)
+      @test iszero(x * (y * polarization(X)))
+    end
+    a, b = basis(X, 5)[1:2]
+    u, v = dual_basis(X, 5)[1:2]
+    @test iszero((a + b)*(u - v))
+    @test (1 + a)*(1 + u) == 1 + a + u + point_class(X)
+    @test polarization(X)^4 * polarization(X)^6 == degree(X)*point_class(X)
+  end
+end
+
 # Compare the weak-order enumeration with the minimal elements of all cosets.
 @testset "Schubert bases by simple reflections" begin
   for (R, marked) in (
