@@ -446,6 +446,17 @@ end
   @test Y(chern_class(X, 3)) == chern_class(Y, 3)
 end
 
+# Asking for the basis before any arithmetic must use the same order as the quotient.
+@testset "First integral in a Borel presentation" begin
+  X = abstract_flag_variety(:E, 6, [2, 5, 6])
+  Y = abstract_variety(X)
+  B = chow_ring(Y)
+  @test default_ordering(base_ring(B)) == ordering(B)
+  @test integral(point_class(Y)) == 1
+  @test integral(polarization(Y)^dim(Y)) == degree(X)
+  @test length.(basis(Y)) == betti_numbers(X)
+end
+
 # Changing coordinates preserves products, divisor conventions and Chern classes.
 @testset "Schubert coordinates on polynomial flags" begin
   for (family, n, nodes) in (

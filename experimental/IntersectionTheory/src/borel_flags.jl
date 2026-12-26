@@ -385,7 +385,7 @@ end
 
 function _borel_flag(X, n, marked, order)
   degrees, steps = _borel_steps(n, marked)
-  R, x = graded_polynomial_ring(QQ, :u => 1:length(degrees); weights=degrees)
+  R, x = graded_polynomial_ring(QQ, :u => 1:length(degrees); weights=degrees, cached=false)
   rels = _borel_relations(steps, x)
   # Put each fibre before its base. Decreasing degrees within a block
   # put the marked weight last, so linear terms in the higher degree
@@ -398,7 +398,10 @@ function _borel_flag(X, n, marked, order)
     sort!(indices; by=i -> degrees[i], rev=true)
     wdegrevlex(x[indices], degrees[indices])
   end
-  B, _ = quo(R, ideal(R, rels); ordering=prod(reverse(blocks)))
+  # A basis computation can ask for the dimension of the defining ideal
+  # before the first product in the quotient. Use the same order for both.
+  Oscar.set_default_ordering!(R, prod(reverse(blocks)))
+  B, _ = quo(R, ideal(R, rels))
   Y = AbstractVariety(dim(X), B)
   set_polarization(Y, B(sum(x[1:length(marked)])))
   # Each original divisor restricts to the ample generator of the
