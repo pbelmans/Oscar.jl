@@ -520,6 +520,22 @@ end
   @test integral(c) == euler_number(X)
 end
 
+# Restricting Schubert indices to the components commutes with relabelling.
+@testset "Products of polynomial flags" begin
+  R = root_system((:A, 1), (:A, 2))
+  C = cartan_matrix(R)
+  for (S, marks) in ((R, [1, 2]), (root_system(C[[2, 1, 3], [2, 1, 3]]), [2, 1]))
+    X = abstract_flag_variety(S, marks; presentation=:polynomial)
+    W = weyl_group(X)
+    u, v = [schubert_class(X, W([i])) for i in marks]
+    @test iszero(u^2) && iszero(v^3)
+    @test u * v == schubert_class(X, W(marks))
+    @test u * v^2 == point_class(X)
+    @test degree(X) == integral(polarization(X)^3) == 3
+    @test integral(total_chern_class(X)) == euler_number(X) == 6
+  end
+end
+
 # Schubert classes on polynomial flags use the original Weyl group and Chow ring.
 @testset "Schubert classes on polynomial flags" begin
   for X in (

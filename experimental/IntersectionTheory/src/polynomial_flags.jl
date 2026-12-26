@@ -143,9 +143,9 @@ function abstract_variety(X::WeylFlagVariety)
     return _attach_schubert_model!(() -> [zero(A)], abstract_point(), X)
   end
   types, order = root_system_type_with_ordering(root_system(X))
-  @req length(types) == 1 "Expected an irreducible root system"
-  family, n = only(types)
   marked = findall(in(A.marked), order)
+  length(types) > 1 && return _product_flag(X, types, order, marked)
+  family, n = only(types)
   if family in (:A, :B, :C, :D)
     Y = _classical_flag(family, n, marked)
     return _attach_schubert_model!(Y, X) do
@@ -156,6 +156,35 @@ function abstract_variety(X::WeylFlagVariety)
     return _borel_flag(X, n, marked, order)
   end
   return _exceptional_flag(X, family, n, marked)
+end
+
+# A Schubert variety for a product of root systems is the product of the
+# Schubert varieties obtained by restricting a reduced word to each factor.
+function _product_flag(X, types, order, marked)
+  n = last(first(types))
+  Y = abstract_flag_variety(
+    root_system(first(types)), filter(<=(n), marked); presentation=:polynomial
+  )
+  Z = abstract_flag_variety(
+    root_system(types[2:end]), [i - n for i in marked if i > n]; presentation=:polynomial
+  )
+  P = Y * Z
+  p, q = get_attribute(P, :projections)
+  indices = invperm(order)
+  function convert_class(a)
+    @req parent(a) === chow_ring(X) "Expected a class on the original flag"
+    result = zero(chow_ring(P))
+    for (w, c) in a.terms
+      letters = indices[word(w)]
+      u = weyl_group(Y)(filter(<=(n), letters))
+      v = weyl_group(Z)([i - n for i in letters if i > n])
+      result += c * pullback(p, schubert_class(Y, u)) * pullback(q, schubert_class(Z, v))
+    end
+    return result
+  end
+  set_attribute!(P, :schubert_model, X)
+  set_attribute!(P, :schubert_coordinates, convert_class)
+  return P
 end
 
 ###############################################################################
