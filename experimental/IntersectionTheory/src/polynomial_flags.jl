@@ -104,7 +104,8 @@ end
 Return the flag variety `X` as an `AbstractVariety` with rational coefficients.
 In the classical types the generators are the Chern classes of the successive
 tautological quotients and, in type $D$, possibly an Euler class.
-For the exceptional types we use precomputed presentations for the flags with at most $1152$ Schubert cells.
+For the exceptional types we use precomputed presentations.
+These are available for all flags with at most $4032$ Schubert cells, as well as $E_7/P_4$ and $E_8/P_7$.
 The polarization is the sum of the Schubert divisors, as for `X`.
 In particular, for a spinor variety we use the half-spin embedding.
 

@@ -324,7 +324,10 @@ end
     for k in 1:(2^n - 1)
       nodes = findall(i -> !iszero(k & (1 << (i - 1))), 1:n)
       X = abstract_flag_variety(R, nodes)
-      euler_number(X) > 1152 && continue
+      cells = euler_number(X)
+      cells > 4032 &&
+        !(family === :E && ((n == 7 && nodes == [4]) || (n == 8 && nodes == [7]))) &&
+        continue
       Y = abstract_variety(X)
       @test Y isa AbstractVariety
       @test dim(Y) == dim(X)
@@ -334,6 +337,8 @@ end
       @test lift(chern_class(Y, 1)) == sum(
         coeff(c, weyl_group(X)([j])) * lift(s) for (j, s) in zip(nodes, gens(Y))
       )
+      # Avoid computing large Groebner bases in the regular test suite.
+      cells > 1152 && continue
       @test betti_numbers(Y) == betti_numbers(X)
       @test degree(Y) == degree(X)
       @test euler_number(Y) == euler_number(X)
@@ -349,6 +354,13 @@ end
   Y = abstract_flag_variety(:G, 2, 2; presentation=:polynomial)
   @test dim(projective_bundle(tangent_bundle(Y))) == 9
   @test degree(abstract_flag_variety(:E, 8, 8; presentation=:polynomial)) == 126937516885200
+  X = abstract_flag_variety(:E, 6, [1, 2, 3])
+  Y = abstract_variety(X)
+  c = chern_class(Y, 1)
+  @test c == Y(chern_class(X, 1))
+  @test c == total_chern_class(Y)[1]
+  @test degree(Y) == degree(X)
+  @test euler_number(Y) == euler_number(X)
   @test_throws ArgumentError abstract_flag_variety(:E, 8; presentation=:polynomial)
 end
 

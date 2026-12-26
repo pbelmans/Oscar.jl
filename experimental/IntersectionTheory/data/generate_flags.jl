@@ -208,7 +208,7 @@ function generate_flags(names)
       name = string(family, n, "_", join(nodes))
       X = abstract_flag_variety(R, nodes)
       if isempty(names)
-        euler_number(X) > 1152 && continue
+        euler_number(X) > 4032 && !(name in ("E7_4", "E8_7")) && continue
       else
         name in names || continue
       end
