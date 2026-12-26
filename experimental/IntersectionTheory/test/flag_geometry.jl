@@ -213,6 +213,9 @@ end
   @test base(extended) === K
   @test degree(extended) == 78
   @test euler_number(extended) == 27
+  @test parent(chern_number(extended, 16)) === K
+  @test parent(chi(4, extended)) === K
+  @test all(p -> parent(last(p)) === K, chern_numbers(extended))
 end
 
 @testset "Cayley plane exceptional collection" begin
@@ -282,6 +285,29 @@ end
   @test all(n == chern_number(X, lambda) for (lambda, n) in chern_numbers(X))
 end
 
+# Compare numerical formulas on polynomial flags with integration in the quotient.
+@testset "Characteristic numbers of polynomial flags" begin
+  for X in (
+    abstract_lagrangian_grassmannian(3; presentation=:polynomial),
+    abstract_flag_variety(:G, 2, 1; presentation=:polynomial),
+  )
+    c = total_chern_class(X)
+    for (lambda, n) in chern_numbers(X)
+      @test chern_number(X, lambda) == n == integral(prod(i -> c[i], lambda))
+      @test chern_number(X, ZZ.(lambda)...) == n
+    end
+    for p in 0:dim(X)
+      @test chi(ZZ(p), X) == euler_characteristic(exterior_power(cotangent_bundle(X), p))
+    end
+    @test iszero(chi(-1, X))
+    @test iszero(chi(ZZ(2)^80, X))
+    @test_throws ArgumentError chern_number(X, ZZ(2)^80)
+  end
+  X = abstract_flag_variety(:E, 7, [1, 2, 3, 4]; presentation=:polynomial)
+  @test chern_number(X, 57) == 120960
+  @test chi(1, X) == -4
+end
+
 # Compare polynomial flags with the Weyl model, including both ends of type D.
 @testset "Classical flags in polynomial coordinates" begin
   for (family, n, marked) in (
@@ -345,7 +371,7 @@ end
       @test integral(point_class(Y)) == 1
       @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
       parts = [2; ones(Int, dim(X) - 2)]
-      @test chern_number(Y, parts) == chern_number(X, parts)
+      @test chern_number(Y, parts) == integral(chern_class(Y, 2) * chern_class(Y, 1)^(dim(Y) - 2))
     end
   end
   X = abstract_freudenthal_variety(; presentation=:polynomial)

@@ -1553,6 +1553,8 @@ julia> chi(1, P3)
 ```
 """
 function chi(p::IntegerUnion, X::AbstractVariety)
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) || return base(X)(chi(p, flag))
   0 <= p <= dim(X) || return zero(base(X))
   return euler_characteristic(exterior_power(cotangent_bundle(X), Int(p)))
 end
@@ -1608,6 +1610,8 @@ chern_number(X::AbstractVariety, parts::IntegerUnion...) =
   chern_number(X, IntegerUnion[parts...])
 
 function chern_number(X::AbstractVariety, lambda::AbstractVector{<:IntegerUnion})
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) || return base(X)(chern_number(flag, lambda))
   valid = all(>(0), lambda) && sum(ZZ, lambda; init=ZZ(0)) == dim(X)
   @req valid "Expected a partition of the dimension"
   c = total_chern_class(X)[1:dim(X)]
@@ -1652,6 +1656,12 @@ julia> chern_numbers(F)
 ```
 """
 function chern_numbers(X::AbstractVariety)
+  flag = get_attribute(X, :schubert_model)
+  if !isnothing(flag)
+    numbers = chern_numbers(flag)
+    base(X) === base(flag) && return numbers
+    return [lambda => base(X)(c) for (lambda, c) in numbers]
+  end
   c = total_chern_class(X)[1:dim(X)]
   return [
     lambda => integral(prod(i -> c[i], lambda; init=one(chow_ring(X)))) for
