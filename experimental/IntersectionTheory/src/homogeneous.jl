@@ -210,6 +210,17 @@ end
 
 Base.copy(F::HomogeneousBundle) = _weight_bundle(parent(F), copy(F.weights))
 
+function Base.deepcopy_internal(F::HomogeneousBundle, dict::IdDict)
+  return get!(dict, F) do
+    HomogeneousBundle(
+      parent(F),
+      Base.deepcopy_internal(rank(F), dict),
+      Base.deepcopy_internal(F.weights, dict),
+      Base.deepcopy_internal(F.chern, dict),
+    )
+  end
+end
+
 one(F::HomogeneousBundle) = trivial_line_bundle(parent(F))
 
 function ^(F::HomogeneousBundle, k::IntegerUnion)

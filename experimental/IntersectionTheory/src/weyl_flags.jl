@@ -283,7 +283,9 @@ Base.hash(x::SchubertChowRingElem, h::UInt) = hash(x.terms, h)
 Base.copy(x::SchubertChowRingElem) = SchubertChowRingElem(parent(x), copy(x.terms))
 
 function Base.deepcopy_internal(x::SchubertChowRingElem, dict::IdDict)
-  return SchubertChowRingElem(parent(x), Base.deepcopy_internal(x.terms, dict))
+  return get!(dict, x) do
+    SchubertChowRingElem(parent(x), Base.deepcopy_internal(x.terms, dict))
+  end
 end
 
 (A::SchubertChowRing{T})() where {T} = SchubertChowRingElem(A, _SchubertTerms{T}())

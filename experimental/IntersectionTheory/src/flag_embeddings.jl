@@ -16,6 +16,18 @@ struct FlagEmbedding{T} <: VarietyHom
   target::Base.RefValue{AbstractVariety}
 end
 
+function Base.deepcopy_internal(f::FlagEmbedding, dict::IdDict)
+  return get!(dict, f) do
+    # Keep both parents, even if the projective space is still to be constructed.
+    FlagEmbedding(
+      domain(f),
+      Base.deepcopy_internal(polarization(f), dict),
+      Base.deepcopy_internal(ambient_dim(f), dict),
+      f.target,
+    )
+  end
+end
+
 @doc raw"""
     ambient_dim(f::FlagEmbedding) -> ZZRingElem
 

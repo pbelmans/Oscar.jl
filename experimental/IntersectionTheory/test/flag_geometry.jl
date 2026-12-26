@@ -94,6 +94,28 @@ end
   @test chern_number(E, 1, 119) == chern_number(E, 119, 1) > 0
 end
 
+# Deep copies keep their parents and copy repeated references only once.
+@testset "Deep copies on a flag variety" begin
+  for K in (QQ, ZZ)
+    X = abstract_flag_variety(:A, 3, 2; base=K)
+    F = tangent_bundle(X)
+    c = total_chern_class(F)
+    G, G2, d, d2 = deepcopy((F, F, c, c))
+    @test G === G2 && d === d2
+    @test parent(G) === X && parent(d) === chow_ring(X)
+    @test G == F && G.weights !== F.weights && G.chern !== F.chern
+    @test d == c && d.terms !== c.terms
+    @test total_chern_class(G) == c
+    @test chern_class(G, 2) == chern_class(F, 2)
+
+    f = projective_embedding(X, 2 * polarization(X))
+    g = deepcopy(f)
+    @test domain(g) === X
+    @test codomain(g) === codomain(f) === codomain(deepcopy(f))
+    @test pullback(g, polarization(codomain(f))) == polarization(f)
+  end
+end
+
 @testset "Projective embeddings" begin
   for (X, N) in [
     (abstract_lagrangian_grassmannian(3), 13),
