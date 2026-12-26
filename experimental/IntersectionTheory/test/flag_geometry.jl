@@ -139,6 +139,10 @@ end
   Z = abstract_variety(G, [polarization(G), first(basis(G, 2))])
   @test Z(point_class(G)) == point_class(Z)
   @test Z(tangent_bundle(G)) == tangent_bundle(Z)
+  @test chern_class(Z, ZZ(2)) == Z(chern_class(G, 2))
+  F = Z(ZZ(2)^80*OO(G))
+  @test rank(F) == ZZ(2)^80
+  @test iszero(top_chern_class(F))
   @test Z(polarization(G)^3) == polarization(Z)^3
   @test_throws ArgumentError Z(h)
   R, _ = polynomial_ring(QQ, :t)

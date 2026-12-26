@@ -292,5 +292,7 @@ function (Y::AbstractVariety)(a::SchubertChowRingElem)
 end
 
 """Transport the rank and total Chern class to a polynomial flag presentation."""
-(Y::AbstractVariety)(F::HomogeneousBundle) =
-  AbstractBundle(Y, Int(rank(F)), Y(total_chern_class(F)))
+function (Y::AbstractVariety)(F::HomogeneousBundle)
+  r = rank(F)
+  return AbstractBundle(Y, Oscar.fits(Int, r) ? Int(r) : r, Y(total_chern_class(F)))
+end
