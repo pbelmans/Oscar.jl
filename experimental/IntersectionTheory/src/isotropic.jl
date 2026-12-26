@@ -195,6 +195,10 @@ function flag_bundle(
   component::Symbol=:plus,
   symbol::VarName=:c,
 )
+  return _isotropic_flag_bundle(E, dims, component, symbol)
+end
+
+function _isotropic_flag_bundle(E, dims, component, symbol; spinor=false)
   r = Int(rank(E))
   n = div(r, 2)
   @req !isempty(dims) && issorted(dims) && allunique(dims) &&
@@ -223,6 +227,10 @@ function flag_bundle(
   set_structure_map(Y, p)
   p.T = T
   p.O1 = -sum((length(ds) - i + 1) * chern_class(F, 1) for (i, F) in enumerate(bundles))
+  if spinor
+    # The last Plücker class is twice the spinor class.
+    p.O1 += QQ(1, 2) * chern_class(sum(bundles), 1)
+  end
   set_polarization(Y, polarization(p))
   if isdefined(X, :point)
     set_point_class(Y, section * pullback(p, point_class(X)))

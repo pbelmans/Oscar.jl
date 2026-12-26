@@ -54,15 +54,17 @@ end
 WeylFlagVariety(A::SchubertChowRing) = WeylFlagVariety(A, Ref{AbstractVariety}())
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ)
+    abstract_flag_variety(R::RootSystem, marked=1:rank(R); base=QQ, presentation=:schubert)
 
 Return the flag variety $G/P$ associated to the finite root system `R`.
 The entries of `marked` index the simple roots outside the root system of the Levi subgroup of $P$.
 By default all vertices are marked, giving the complete flag variety.
 For the empty list `Int[]` we obtain a point.
 
-The Chow ring has coefficients in `QQ` by default.
+By default we use the Schubert basis with rational coefficients.
 Use `base=ZZ` to work with integral coefficients.
+With `presentation=:polynomial` we construct an `AbstractVariety` over `QQ`,
+as in `abstract_variety(X)`.
 For the numbering of the vertices see [Flags from root systems](@ref).
 
 # Examples
@@ -74,10 +76,12 @@ julia> dim(X), degree(X), euler_number(X)
 ```
 """
 function abstract_flag_variety(
-  R::RootSystem, marked::AbstractVector{<:IntegerUnion}=1:rank(R); base::Ring=QQ
+  R::RootSystem, marked::AbstractVector{<:IntegerUnion}=1:rank(R);
+  base::Ring=QQ, presentation::Symbol=:schubert,
 )
   W = weyl_group(R)
   @req is_finite(W) "The root system must have finite type"
+  @req presentation in (:schubert, :polynomial) "Unknown presentation"
   @req base === QQ || base === ZZ "Use QQ or ZZ for the coefficient ring"
   @req allunique(marked) && all(i -> 1 <= i <= rank(R), marked) "Invalid marked nodes"
   nodes = sort!(collect(Int, marked))
@@ -92,19 +96,21 @@ function abstract_flag_variety(
     Dict{Int,WeylGroupElem}(),
     Dict{WeylGroupElem,Vector{Tuple{WeylGroupElem,Int}}}(),
   )
-  return WeylFlagVariety(A)
+  X = WeylFlagVariety(A)
+  return presentation === :schubert ? X : abstract_variety(X)
 end
 
 @doc raw"""
-    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ)
+    abstract_flag_variety(R::RootSystem, i::IntegerUnion; base=QQ, presentation=:schubert)
 
 Return the flag variety associated to the maximal parabolic subgroup $P_i$.
 """
-abstract_flag_variety(R::RootSystem, i::IntegerUnion; base::Ring=QQ) =
-  abstract_flag_variety(R, [i]; base)
+abstract_flag_variety(R::RootSystem, i::IntegerUnion; kwargs...) =
+  abstract_flag_variety(R, [i]; kwargs...)
 
 @doc raw"""
-    abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n; base=QQ)
+    abstract_flag_variety(family::Symbol, n::IntegerUnion, marked=1:n;
+                          base=QQ, presentation=:schubert)
 
 Return the flag variety associated to `root_system(family, n)` and the given marked vertices.
 One can specify a single vertex by its index.
@@ -125,11 +131,11 @@ abstract_flag_variety(
   family::Symbol,
   n::IntegerUnion,
   marked::Union{IntegerUnion,AbstractVector{<:IntegerUnion}}=1:Int(n);
-  base::Ring=QQ,
-) = abstract_flag_variety(root_system(family, Int(n)), marked; base)
+  kwargs...,
+) = abstract_flag_variety(root_system(family, Int(n)), marked; kwargs...)
 
 @doc raw"""
-    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ)
+    abstract_lagrangian_grassmannian(n::IntegerUnion; base=QQ, presentation=:schubert)
 
 Return the Lagrangian Grassmannian $\mathrm{LG}(n,2n)$ with its Plücker polarization.
 This is the flag variety $C_n/P_n$ for $n\geq 2$.
@@ -143,11 +149,11 @@ julia> dim(X), degree(X), polarization(X)^2 == 2*only(basis(X, 2))
 (6, 16, true)
 ```
 """
-abstract_lagrangian_grassmannian(n::IntegerUnion; base::Ring=QQ) =
-  abstract_flag_variety(:C, n, n; base)
+abstract_lagrangian_grassmannian(n::IntegerUnion; kwargs...) =
+  abstract_flag_variety(:C, n, n; kwargs...)
 
 @doc raw"""
-    abstract_spinor_variety(n::IntegerUnion; base=QQ)
+    abstract_spinor_variety(n::IntegerUnion; base=QQ, presentation=:schubert)
 
 Return the component $D_n/P_n$ of the Grassmannian of maximal isotropic subspaces of a quadratic space of dimension $2n$, for $n\geq 4$.
 The polarization is the half-spin polarization.
@@ -162,8 +168,8 @@ julia> dim(X), degree(X), canonical_class(X) == -8*polarization(X)
 (10, 12, true)
 ```
 """
-abstract_spinor_variety(n::IntegerUnion; base::Ring=QQ) =
-  abstract_flag_variety(:D, n, n; base)
+abstract_spinor_variety(n::IntegerUnion; kwargs...) =
+  abstract_flag_variety(:D, n, n; kwargs...)
 
 @doc raw"""
     abstract_freudenthal_variety(; base=QQ)

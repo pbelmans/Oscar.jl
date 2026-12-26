@@ -140,6 +140,14 @@ see [GSS22](@cite).
 In the second case we obtain a `WeylFlagVariety` and the Chow ring is given in the Schubert basis.
 In the last computation we compare the dimensions of the graded pieces in the two presentations.
 
+We can also pass `presentation=:polynomial` to the constructor with the marked Dynkin diagram.
+For instance, `abstract_flag_variety(:A, 3, [1, 3]; presentation=:polynomial)` gives the first presentation.
+If we have already constructed `X`, we can use `abstract_variety(X)`.
+
+In types $B$, $C$ and $D$ we use the construction of [relative isotropic flags](@ref "Relative isotropic flags") over a point.
+Here we use the polarization specified by the marked vertices.
+For example, on a spinor variety the determinant of the dual of the tautological subbundle is $\mathcal O(2)$.
+
 For the construction of homogeneous bundles on $G/P$ see [Bundles and embeddings of flags](@ref).
 
 ### Reading Schubert indices

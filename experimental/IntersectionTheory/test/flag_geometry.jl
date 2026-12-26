@@ -281,3 +281,38 @@ end
   @test total_chern_class(T) == c
   @test all(n == chern_number(X, lambda) for (lambda, n) in chern_numbers(X))
 end
+
+# Compare polynomial flags with the Weyl model, including both ends of type D.
+@testset "Classical flags in polynomial coordinates" begin
+  for (family, n, marked) in (
+    (:A, 3, [2]), (:A, 3, [1, 3]), (:B, 3, [1, 3]), (:C, 3, [2, 3]),
+    (:D, 4, [1]), (:D, 4, [3]), (:D, 4, [4]), (:D, 4, [1, 3]), (:D, 4, [3, 4]),
+  )
+    X = abstract_flag_variety(family, n, marked)
+    Y = abstract_variety(X)
+    @test Y isa AbstractVariety
+    @test dim(Y) == dim(X)
+    @test degree(Y) == degree(X)
+    @test betti_numbers(Y) == betti_numbers(X)
+    @test euler_number(Y) == euler_number(X)
+    @test integral(point_class(Y)) == 1
+    @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
+    @test pushforward(structure_map(Y), point_class(Y)) == 1
+  end
+  C = abstract_lagrangian_grassmannian(3; presentation=:polynomial)
+  S = only(tautological_bundles(C))
+  @test tangent_bundle(C) == symmetric_power(dual(S), 2)
+  @test dim(projective_bundle(S)) == 8
+  D = abstract_spinor_variety(4; presentation=:polynomial)
+  @test -chern_class(only(tautological_bundles(D)), 1) == 2 * polarization(D)
+  G = abstract_flag_variety(:A, 3, 2; presentation=:polynomial)
+  @test integral(schubert_class(G, [2, 1]) * polarization(G)) == 1
+  @test dim(abstract_flag_variety(:C, 3, Int[]; presentation=:polynomial)) == 0
+  perm = [3, 1, 2]
+  R = root_system(cartan_matrix(:C, 3)[perm, perm])
+  @test degree(abstract_flag_variety(R, 1; presentation=:polynomial)) == 16
+  @test_throws ArgumentError abstract_flag_variety(:A, 2; presentation=:unknown)
+  @test_throws ArgumentError abstract_flag_variety(
+    :C, 3, 3; base=ZZ, presentation=:polynomial
+  )
+end

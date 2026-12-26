@@ -332,6 +332,7 @@ pushforward(::FlagEmbedding, ::SchubertChowRingElem)
 pushforward(::FlagEmbedding, ::HomogeneousBundle)
 pullback_morphism(::FlagEmbedding)
 pushforward_morphism(::FlagEmbedding)
+abstract_variety(::WeylFlagVariety)
 abstract_variety(::WeylFlagVariety, ::AbstractVector{<:SchubertChowRingElem})
 ```
 
