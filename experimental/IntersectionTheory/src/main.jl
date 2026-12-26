@@ -1345,7 +1345,12 @@ true
 
 ```
 """
-degree(X::AbstractVariety) = integral(polarization(X)^dim(X))
+function degree(X::AbstractVariety)
+  # The change of coordinates preserves the polarization.
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) || return base(X)(degree(flag))
+  return integral(polarization(X)^dim(X))
+end
 
 @doc raw"""
     tangent_bundle(X::AbstractVariety)
@@ -1471,7 +1476,11 @@ true
 
 ```
 """
-euler_number(X::AbstractVariety) = integral(total_chern_class(tangent_bundle(X)))
+function euler_number(X::AbstractVariety)
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) || return base(X)(euler_number(flag))
+  return integral(total_chern_class(tangent_bundle(X)))
+end
 
 @doc raw"""
     todd_class(X::AbstractVariety)
@@ -2359,7 +2368,12 @@ julia> betti_numbers(complete_intersection(abstract_projective_space(3), 4))
 
 ```
 """
-betti_numbers(X::AbstractVariety) = length.(basis(X))
+function betti_numbers(X::AbstractVariety)
+  flag = get_attribute(X, :schubert_model)
+  isnothing(flag) && return length.(basis(X))
+  b = betti_numbers(flag)
+  return all(a -> Oscar.fits(Int, a), b) ? Int.(b) : b
+end
 
 @doc raw"""
     integral(c:::Union{MPolyDecRingElem, MPolyQuoRingElem})

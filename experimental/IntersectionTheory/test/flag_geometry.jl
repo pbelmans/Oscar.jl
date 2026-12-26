@@ -292,9 +292,9 @@ end
     Y = abstract_variety(X)
     @test Y isa AbstractVariety
     @test dim(Y) == dim(X)
-    @test degree(Y) == degree(X)
-    @test betti_numbers(Y) == betti_numbers(X)
-    @test euler_number(Y) == euler_number(X)
+    @test degree(Y) == integral(polarization(Y)^dim(Y)) == degree(X)
+    @test betti_numbers(Y) == length.(basis(Y)) == betti_numbers(X)
+    @test euler_number(Y) == integral(total_chern_class(Y)) == euler_number(X)
     @test integral(point_class(Y)) == 1
     @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
     @test pushforward(structure_map(Y), point_class(Y)) == 1
@@ -339,9 +339,9 @@ end
       )
       # Avoid computing large Groebner bases in the regular test suite.
       cells > 1152 && continue
-      @test betti_numbers(Y) == betti_numbers(X)
-      @test degree(Y) == degree(X)
-      @test euler_number(Y) == euler_number(X)
+      @test length.(basis(Y)) == betti_numbers(X)
+      @test integral(polarization(Y)^dim(Y)) == degree(X)
+      @test integral(total_chern_class(Y)) == euler_number(X)
       @test integral(point_class(Y)) == 1
       @test integral(canonical_class(Y)^dim(Y)) == integral(canonical_class(X)^dim(X))
       parts = [2; ones(Int, dim(X) - 2)]
@@ -360,7 +360,7 @@ end
   @test c == Y(chern_class(X, 1))
   @test c == total_chern_class(Y)[1]
   @test degree(Y) == degree(X)
-  @test euler_number(Y) == euler_number(X)
+  @test integral(total_chern_class(Y)) == euler_number(X)
   @test integral(polarization(Y)^dim(Y)) == degree(X)
   @test length.(basis(Y)) == betti_numbers(X)
 end
@@ -390,6 +390,9 @@ end
       X = abstract_flag_variety(R, marked)
       Y = abstract_variety(X)
       @test dim(Y) == dim(X)
+      @test degree(Y) == degree(X)
+      @test euler_number(Y) == euler_number(X)
+      @test betti_numbers(Y) == betti_numbers(X)
       @test lift(Y(polarization(X))) == lift(polarization(Y))
       @test lift(Y(-canonical_class(X))) == lift(chern_class(Y, 1))
       @test lift(chern_class(Y, dim(Y))) == euler_number(X) * lift(point_class(Y))
