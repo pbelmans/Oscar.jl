@@ -130,7 +130,7 @@ end
 end
 
 @testset "Cayley plane and polynomial conversion" begin
-  # Iliev–Manivel, arXiv:math/0306329, Proposition 7.1.
+  # Iliev–Manivel, IM05, Proposition 7.1.
   X = abstract_cayley_plane()
   h = polarization(X)
   s, t = basis(X, 4)
@@ -178,7 +178,7 @@ end
 end
 
 @testset "Cayley plane exceptional collection" begin
-  # Faenzi–Manivel, arXiv:1201.6327, main theorem, p. 2.
+  # Faenzi–Manivel, FM15, main theorem.
   X = abstract_cayley_plane()
   S = homogeneous_bundle(X, [0, 0, 0, 0, 0, 1])
   S2 = homogeneous_bundle(X, [0, 0, 0, 0, 0, 2])
@@ -195,7 +195,7 @@ end
   @test length(E) == euler_number(X)
   @test all(euler_pairing(E[i], E[j]) == (i == j) for i in eachindex(E) for j in 1:i)
 
-  # The hyperplane section is F4/P4 (Belmans–Kuznetsov–Smirnov, arXiv:2005.01989).
+  # The hyperplane section is F4/P4 (Belmans–Kuznetsov–Smirnov, BKS23).
   Y = abstract_flag_variety(:F, 4, 4)
   T = tangent_bundle(X) - OO(X, 1)
   @test integral(polarization(X) * top_chern_class(T)) == euler_number(Y) == 24

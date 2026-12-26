@@ -19,7 +19,7 @@
   @test_throws ArgumentError flag_bundle(C, 2; component=:minus)
   @test_throws ArgumentError flag_bundle(D, 1; component=:minus)
 
-  # Darondeau–Pragacz (arXiv:1510.07852), Theorems 2.1 and 3.1.
+  # Darondeau–Pragacz (DP17), Theorems 2.1 and 3.1.
   # The degree-five pushforwards are -4c2(E) on LG(2,E) and -2c2(E)
   # on the quadric of isotropic lines in E plus a trivial summand.
   L = flag_bundle(C, 2)
@@ -41,7 +41,7 @@
   Q = flag_bundle(B, 1)
   @test pushforward(structure_map(Q), polarization(Q)^5) == 10 * h^2
 
-  # Edidin–Graham (arXiv:alg-geom/9412007), Euler class and the two components.
+  # Edidin–Graham (EG95), Euler class and the two components.
   for (component, sign) in ((:plus, 1), (:minus, -1))
     Y = flag_bundle(D, 2; component)
     q = structure_map(Y)
@@ -97,7 +97,7 @@ end
 
 @testset "Even orthogonal flags over projective space" begin
   # The residual oriented rank-four quotient on the quadric bundle carries
-  # the second middle generator (Edidin–Graham, arXiv:alg-geom/9412007).
+  # the second middle generator (Edidin–Graham, EG95).
   X = abstract_projective_space(3)
   V = 3 * OO(X, 1)
   E = V + dual(V)

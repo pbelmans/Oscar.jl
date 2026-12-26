@@ -198,10 +198,10 @@ end
   end
 
   @testset "Chevalley and Weyl dimension formulas" begin
-    # Dimensions and indices of the Mukai models: Dedieu–Manivel, arXiv:2105.08984, introduction.
-    # Exceptional adjoint degrees: Matsuo–Veselov, arXiv:1602.00350, Table 2.
-    # Indices and root orbits: Chaput–Perrin, arXiv:0904.4824, (1) and Fact 2.7.
-    # E7/P7: count chains in the diagram of arXiv:math/0607492, Section 2.3.2.
+    # Dimensions and indices of the Mukai models: Dedieu–Manivel, DM22, introduction.
+    # Exceptional adjoint degrees: Matsuo–Veselov, MV17, Table 2.
+    # Indices and root orbits: Chaput–Perrin, CP11, (1) and Fact 2.7.
+    # E7/P7: count chains in the diagram of CMP08, Section 2.3.2.
     for (family, n, i, d, cells, deg, index) in [
       (:A, 5, 2, 8, 15, 14, 6),
       (:B, 3, 1, 5, 6, 2, 5),
@@ -235,9 +235,8 @@ end
   end
 
   @testset "Height products for all parabolics" begin
-    # Humphreys, Reflection Groups and Coxeter Groups, §3.15, and
-    # Armstrong, arXiv:math/0611106, Figure 2.7. Each invariant degree d
-    # contributes 1 + t + ... + t^(d-1) to the full flag polynomial.
+    # Each invariant degree d contributes 1 + t + ... + t^(d-1) to the
+    # Poincaré polynomial of the full flag variety (Hum90, Section 3.15).
     S, t = polynomial_ring(ZZ, :t)
     degrees = Dict(
       (:G, 2) => [2, 6],
@@ -258,7 +257,7 @@ end
     # Parabolic factorization is length-additive (Humphreys, §1.10).
     # Check every coefficient of P(G/P) * P(P/B) = P(G/B), even for E8.
     # Count cells independently as |W| / |W_P| using the Levi Cartan matrix.
-    # See Chaput–Manivel–Perrin, arXiv:math/0607492, Section 2.2.
+    # See Chaput–Manivel–Perrin, CMP08, Section 2.2.
     for (family, n) in [
       (:A, 4), (:B, 4), (:C, 4), (:D, 4), (:G, 2), (:F, 4), (:E, 6), (:E, 7), (:E, 8)
     ]
@@ -280,7 +279,7 @@ end
   end
 
   @testset "Products beyond divisors" begin
-    # Chaput–Manivel–Perrin, arXiv:math/0609796, Section 4.1.
+    # Chaput–Manivel–Perrin, CMP07, Section 4.1.
     for n in (4, 5)
       Q = abstract_flag_variety(root_system(:D, n), [1])
       a, b = basis(Q, n - 1)
@@ -297,7 +296,7 @@ end
     @test intersection_matrix(basis(X, 3)) == matrix(ZZ, [0 1; 1 0])
     @test intersection_matrix(X) == intersection_matrix(reduce(vcat, basis(X)))
 
-    # Iliev–Manivel, arXiv:math/0306329, Section 5.
+    # Iliev–Manivel, IM05, Section 5.
     Y = abstract_flag_variety(root_system(:E, 6), [1])
     H = polarization(Y)
     s, t = basis(Y, 4)
@@ -310,7 +309,7 @@ end
     @test intersection_matrix(basis(Y, 8)) == identity_matrix(QQ, 3)
     @test integral(s^4) == 3
     @test integral(t^4) == 9
-    # F4/P4 is a hyperplane section of E6/P1 (arXiv:2005.01989).
+    # F4/P4 is a hyperplane section of E6/P1 (BKS23).
     F = abstract_flag_variety(root_system(:F, 4), [4])
     f, g = basis(F, 4)
     h = polarization(F)
@@ -357,7 +356,7 @@ end
   end
 
   @testset "Quadrics and integral G2 flags" begin
-    # Chaput–Manivel–Perrin, arXiv:math/0609796, Section 4.1.
+    # Chaput–Manivel–Perrin, CMP07, Section 4.1.
     for n in 2:5
       X = abstract_flag_variety(root_system(:B, n), [1]; base=ZZ)
       h = polarization(X)
@@ -366,7 +365,7 @@ end
       end
     end
 
-    # Anderson, arXiv:0712.2641, Corollary 5.7. The two line classes
+    # Anderson, And11, Corollary 5.7. The two divisor classes
     # are x1 = omega_1 and x2 = omega_2 - omega_1.
     X = abstract_flag_variety(root_system(:G, 2); base=ZZ)
     x, y = basis(X, 1)
@@ -380,7 +379,7 @@ end
   end
 
   @testset "Lagrangian Giambelli" begin
-    # Kresch–Tamvakis, arXiv:math/0306337, Theorem 1, (3)–(5) at q=0.
+    # Kresch–Tamvakis, KT03, Theorem 1, (3)–(5) at q=0.
     for n in 2:5
       X = abstract_flag_variety(root_system(:C, n), [n]; base=ZZ)
       special(i) = schubert_class(X, (n - i + 1):n)
@@ -400,7 +399,7 @@ end
   end
 
   @testset "Adjoint and coadjoint presentations" begin
-    # Chaput–Perrin, arXiv:0904.4824, Propositions 5.2–5.4 at q=0.
+    # Chaput–Perrin, CP11, Propositions 5.2–5.4 at q=0.
     R = root_system(:F, 4)
     X = abstract_flag_variety(R, [1])
     h = polarization(X)
@@ -433,7 +432,7 @@ end
   end
 
   @testset "Freudenthal presentation over ZZ" begin
-    # Chaput–Manivel–Perrin, arXiv:math/0607492, Section 2.3.2 and Theorem 2.5.
+    # Chaput–Manivel–Perrin, CMP08, Section 2.3.2 and Theorem 2.5.
     X = abstract_flag_variety(root_system(:E, 7), [7]; base=ZZ)
     h = polarization(X)
     s = schubert_class(X, [2, 4, 5, 6, 7])
@@ -450,7 +449,7 @@ end
 end
 
 # Pair complementary degrees, including unequal supports and cancellation.
-@testset "Poincare pairing in Schubert coordinates" begin
+@testset "Poincaré pairing in Schubert coordinates" begin
   for K in (ZZ, QQ)
     X = abstract_flag_variety(:A, 4; base=K)
     for k in 0:dim(X)
@@ -527,7 +526,7 @@ end
 end
 
 @testset "Weyl indices and restrictions" begin
-  # Tymoczko, arXiv:1309.0254, Examples 1 and 5, Propositions 2–6.
+  # Billey's formula in type A2 (Bil99).
   W = weyl_group(:A, 2)
   w = longest_element(W)
   cache = Oscar.IntersectionTheory._RestrictionCache()
