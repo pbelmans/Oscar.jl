@@ -42,6 +42,18 @@ function _flag_polynomial(R, terms)
   )
 end
 
+function _set_flag_projection!(Y, T)
+  B = chow_ring(Y)
+  # The relative tangent bundle over a point is T itself. Avoid computing
+  # its full Chern character in the constructor for AbstractVarietyMap.
+  P = abstract_point()
+  projection = AbstractVarietyMap(Y, P, hom(chow_ring(P), B, [zero(B)]; check=false))
+  projection.T = T
+  set_structure_map(Y, projection)
+  set_tangent_bundle(Y, T)
+  return Y
+end
+
 function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
   file = string(family, n, "_", join(marked), ".json.gz")
   path = joinpath(@__DIR__, "..", "data", "flag_presentations", file)
@@ -86,13 +98,7 @@ function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
   else
     # Normalize the point using the degree from the Weyl dimension formula.
     set_point_class(Y, B(inv(QQ(degree(X))) * lift(H)^dim(X)))
-    # The relative tangent bundle over a point is T itself. Avoid computing
-    # its full Chern character in the constructor for AbstractVarietyMap.
-    P = abstract_point()
-    projection = AbstractVarietyMap(Y, P, hom(chow_ring(P), B, [zero(B)]; check=false))
-    projection.T = T
-    set_structure_map(Y, projection)
-    set_tangent_bundle(Y, T)
+    _set_flag_projection!(Y, T)
   end
   return _attach_schubert_model!(Y, X) do
     _, order = root_system_type_with_ordering(root_system(X))
@@ -110,8 +116,10 @@ end
 Return the flag variety `X` as an `AbstractVariety` with rational coefficients.
 In the classical types the generators are the Chern classes of the successive
 tautological quotients and, in type $D$, possibly an Euler class.
-For the exceptional types we use precomputed presentations.
-These are available for all flags with at most $4032$ Schubert cells, as well as $E_7/P_4$ and $E_8/P_7$.
+For the exceptional types we use Schubert classes for the smaller examples
+and Borel's presentation otherwise.
+In the latter case the first generators are the Schubert divisors,
+in the order of the marked vertices of the standard Dynkin diagram.
 The polarization is the sum of the Schubert divisors, as for `X`.
 In particular, for a spinor variety we use the half-spin embedding.
 
@@ -143,6 +151,9 @@ function abstract_variety(X::WeylFlagVariety)
     return _attach_schubert_model!(Y, X) do
       _tautological_classes(X, Y, family, order)
     end
+  end
+  if family === :E && euler_number(X) > 1152
+    return _borel_flag(X, n, marked, order)
   end
   return _exceptional_flag(X, family, n, marked)
 end

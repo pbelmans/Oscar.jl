@@ -148,6 +148,7 @@ include("homogeneous.jl")
 include("isotropic.jl")
 include("flag_embeddings.jl")
 include("polynomial_flags.jl")
+include("borel_flags.jl")
 
 end # module
 

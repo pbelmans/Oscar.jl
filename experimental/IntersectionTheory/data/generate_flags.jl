@@ -1,6 +1,6 @@
 # Regenerate with julia --project=. experimental/IntersectionTheory/data/generate_flags.jl
 # The full restriction matrix has one row and column per Schubert class.
-# Supply names such as E7_3 and E8_1 to regenerate individual presentations.
+# Supply names such as E7_1 and E8_8 to regenerate individual presentations.
 using Oscar
 using Oscar.IntersectionTheory
 import CodecZlib
@@ -207,11 +207,8 @@ function generate_flags(names)
       nodes = findall(i -> !iszero(k & (1 << (i - 1))), 1:n)
       name = string(family, n, "_", join(nodes))
       X = abstract_flag_variety(R, nodes)
-      if isempty(names)
-        euler_number(X) > 4032 && !(name in ("E7_4", "E8_7")) && continue
-      else
-        name in names || continue
-      end
+      euler_number(X) > 1152 && continue
+      isempty(names) || name in names || continue
       @info "Computing $name" cells = euler_number(X)
       data = flag_data(X)
       path = joinpath(output_dir, name * ".json.gz")

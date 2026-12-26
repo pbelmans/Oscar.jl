@@ -361,7 +361,57 @@ end
   @test c == total_chern_class(Y)[1]
   @test degree(Y) == degree(X)
   @test euler_number(Y) == euler_number(X)
-  @test_throws ArgumentError abstract_flag_variety(:E, 8; presentation=:polynomial)
+  @test integral(polarization(Y)^dim(Y)) == degree(X)
+  @test length.(basis(Y)) == betti_numbers(X)
+end
+
+# Verify the basic invariants and their restriction to the Levi independently.
+@testset "Borel presentations in type E" begin
+  IT = Oscar.IntersectionTheory
+  for (n, markings) in (
+    (6, [[1, 2, 3]]),
+    (7, [[3], [4]]),
+    (8, [[1], [4], [7], [7, 8], collect(1:8)]),
+  )
+    R = root_system(:E, n)
+    orbit = collect(weyl_orbit(fundamental_weight(R, n == 6 ? 1 : n)))
+    degrees = IT._borel_degrees(:E, n)
+    # Evaluate at a regular point by taking positive values on all simple roots.
+    roots = QQ.(1:n)
+    w = inv(change_base_ring(QQ, cartan_matrix(R))) * matrix(QQ, n, 1, roots)
+    vals = [sum(t[j] * w[j, 1] for j in 1:n) for t in orbit]
+    J = matrix(
+      QQ,
+      [sum(d * w[j] * a^(d - 1) for (a, w) in zip(vals, orbit)) for d in degrees, j in 1:n]
+    )
+    @test !iszero(det(J))
+    sums = [sum(a -> a^d, vals) for d in degrees]
+    for marked in markings
+      X = abstract_flag_variety(R, marked)
+      Y = abstract_variety(X)
+      @test dim(Y) == dim(X)
+      @test lift(Y(polarization(X))) == lift(polarization(Y))
+      @test lift(Y(-canonical_class(X))) == lift(chern_class(Y, 1))
+      @test lift(chern_class(Y, dim(Y))) == euler_number(X) * lift(point_class(Y))
+      _, steps = IT._borel_steps(n, marked)
+      z = IT._borel_evaluate(steps, marked, roots)
+      values = [evaluate(f, z) for f in gens(modulus(chow_ring(Y)))]
+      @test values[1:n] == sums
+      @test all(iszero, values[(n + 1):end])
+      _, t = polynomial_ring(QQ, :t)
+      c = prod(
+        1 + t * sum(positive_root(R, i)[j] * roots[j] for j in 1:n) for
+        i in chow_ring(X).outside
+      )
+      @test evaluate(lift(chern_class(Y, 5)), z) == coeff(c, 5)
+    end
+  end
+  R = root_system(cartan_matrix(:E, 6)[6:-1:1, 6:-1:1])
+  X = abstract_flag_variety(R, [4, 5, 6])
+  Y = abstract_variety(X)
+  @test Y(chern_class(X, 3)) == chern_class(Y, 3)
+  @test Y(polarization(X)^2) == polarization(Y)^2
+  @test integral(point_class(Y)) == 1
 end
 
 # Changing coordinates preserves products, divisor conventions and Chern classes.
