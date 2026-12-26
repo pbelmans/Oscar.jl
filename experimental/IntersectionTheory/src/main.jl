@@ -149,8 +149,8 @@ c[1]^2 - c[2]
 function total_chern_class(F::AbstractBundle)
   if !isdefined(F, :chern)
     F.chern = _expp(chern_character(F))
-  elseif F.chern isa Vector
-    F.chern = prod(F.chern)
+  elseif F.chern isa _LazyChernClasses
+    F.chern = F.chern.compute(nothing)
   end
   return F.chern
 end
@@ -196,10 +196,9 @@ function chern_class(F::AbstractBundle, k::IntegerUnion)
   0 <= k <= dim(parent(F)) || return zero(chow_ring(parent(F)))
   k = Int(k)
   if isdefined(F, :chern)
-    if F.chern isa Vector
-      A = chow_ring(parent(F))
-      iszero(k) && return one(A)
-      isone(k) && return A(sum(lift(c)[1] for c in F.chern))
+    if F.chern isa _LazyChernClasses
+      c = F.chern.compute(k)
+      isnothing(c) || return c
     end
     return total_chern_class(F)[k]
   end

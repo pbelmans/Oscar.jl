@@ -71,7 +71,13 @@ function _exceptional_flag(X, family, n, marked; base=QQ, cayley=false)
   set_polarization(Y, H)
   # Multiplying the Chern classes of the Levi summands can require a
   # large Groebner basis. Keep them factored until they are needed.
-  T = AbstractBundle(Y, dim(X), B.(factors))
+  function tangent(k)
+    isnothing(k) && return prod(B.(factors))
+    iszero(k) && return one(B)
+    isone(k) && return B(sum(c[1] for c in factors))
+    return nothing
+  end
+  T = AbstractBundle(Y, dim(X), _LazyChernClasses(tangent))
   set_attribute!(Y, :alg, true)
   if cayley
     set_point_class(Y, B(last(x)))

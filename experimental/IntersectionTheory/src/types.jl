@@ -107,6 +107,12 @@ end
 
 abstract type AbstractVarietyT <: Variety end
 
+# Compute one Chern class at a time, or the total class for k = nothing.
+# Returning nothing for an individual class requests the total class.
+struct _LazyChernClasses{F}
+  compute::F
+end
+
 @doc raw"""
     AbstractBundle(X::AbstractVariety, ch::MPolyDecRingElem)
     AbstractBundle(X::AbstractVariety, r, c::MPolyDecRingElem)
@@ -117,7 +123,7 @@ mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
   parent::V
   rank::RingElement
   ch::MPolyDecRingOrQuoElem
-  chern::Union{MPolyDecRingOrQuoElem,Vector{<:MPolyQuoRingElem}}
+  chern::Union{MPolyDecRingOrQuoElem,_LazyChernClasses}
 
   function AbstractBundle(X::V, ch::MPolyDecRingOrQuoElem) where {V<:AbstractVarietyT}
     ch = simplify(ch)
@@ -130,7 +136,7 @@ mutable struct AbstractBundle{V<:AbstractVarietyT} <: Bundle
   end
 
   function AbstractBundle(
-    X::V, r::RingElement, c::Union{MPolyDecRingOrQuoElem,Vector{<:MPolyQuoRingElem}}
+    X::V, r::RingElement, c::Union{MPolyDecRingOrQuoElem,_LazyChernClasses}
   ) where {V<:AbstractVarietyT}
     F = new{V}(X, r)
     F.chern = c
