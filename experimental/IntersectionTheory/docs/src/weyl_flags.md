@@ -313,6 +313,7 @@ degree(::SchubertChowRingElem)
 degree(::Type{Int}, ::SchubertChowRingElem)
 homogeneous_component(::SchubertChowRingElem, ::Oscar.IntegerUnion)
 homogeneous_component(::SchubertChowRingElem, ::FinGenAbGroupElem)
+homogeneous_components(::SchubertChowRingElem)
 ```
 
 ### Bases and integration

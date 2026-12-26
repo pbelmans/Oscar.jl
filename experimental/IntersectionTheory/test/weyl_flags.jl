@@ -10,11 +10,29 @@
       @test parent(x^1) === A
       @test (x^1).terms !== x.terms
     end
+    @test h^big(6) == h^ZZ(6) == 16*point_class(X)
+  end
+end
+
+# Test the coefficient ring and the codimension grading.
+@testset "Schubert Chow ring interface" begin
+  for K in (QQ, ZZ)
+    X = abstract_lagrangian_grassmannian(ZZ(3); base=K)
+    A = chow_ring(X)
+    h = polarization(X)
+    s = only(basis(X, ZZ(2)))
+    @test coefficient_ring(A) === coefficient_ring(h) === K
+    @test coefficient_ring_type(A) == coefficient_ring_type(typeof(h)) == typeof(K)
+    @test is_constant(A(2)) && is_constant(zero(A)) && !is_constant(1 + h)
+    @test constant_coefficient(2 + h) == K(2)
+    x = 1 + h - s
+    @test isempty(homogeneous_components(zero(A)))
+    @test homogeneous_components(x) == Dict(degree(a) => a for a in (one(A), h, -s))
+    @test x[ZZ(2)] == x[degree(s)] == -s
     @test schubert_class(X, ZZ.([2, 3])) == s
     @test schubert_classes(X, Int32(2)) == [s]
     @test dual_basis(X, ZZ(2)) == dual_basis(X, 2)
     @test_throws ArgumentError basis(X, ZZ(2)^80)
-    @test h^big(6) == h^ZZ(6) == 16*point_class(X)
   end
 end
 

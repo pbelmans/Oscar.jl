@@ -299,6 +299,10 @@ Oscar.base_ring(::SchubertChowRing{QQFieldElem}) = QQ
 """Return `ZZ` for an integral Schubert Chow ring."""
 Oscar.base_ring(::SchubertChowRing{ZZRingElem}) = ZZ
 
+Oscar.base_ring_type(::Type{SchubertChowRing{T}}) where {T} = parent_type(T)
+Oscar.coefficient_ring(A::SchubertChowRing) = base_ring(A)
+Oscar.coefficient_ring_type(::Type{SchubertChowRing{T}}) where {T} = parent_type(T)
+
 """Return the Schubert class type with the same coefficient type as the parent."""
 Oscar.elem_type(::Type{SchubertChowRing{T}}) where {T} = SchubertChowRingElem{T}
 
@@ -460,6 +464,13 @@ function Oscar.coeff(x::SchubertChowRingElem, w::WeylGroupElem)
   return get(() -> zero(base_ring(A)), x.terms, w)
 end
 
+function Oscar.constant_coefficient(x::SchubertChowRingElem)
+  A = parent(x)
+  return get(() -> zero(base_ring(A)), x.terms, one(weyl_group(A.roots)))
+end
+
+Oscar.is_constant(x::SchubertChowRingElem) = all(isone, keys(x.terms))
+
 """Return `true` for the codimension grading."""
 Oscar.is_graded(::SchubertChowRing) = true
 
@@ -516,8 +527,27 @@ function Oscar.homogeneous_component(x::SchubertChowRingElem, g::FinGenAbGroupEl
   return homogeneous_component(x, g[1])
 end
 
-"""Return the codimension-`k` component of `x` as `x[k]`."""
+@doc raw"""
+    homogeneous_components(x::SchubertChowRingElem)
+
+Return the nonzero homogeneous components of `x`, indexed by their degrees
+in the grading group of the Chow ring.
+"""
+function Oscar.homogeneous_components(x::SchubertChowRingElem)
+  A = parent(x)
+  parts = Dict{Int,typeof(x)}()
+  for (w, c) in x.terms
+    part = get!(parts, length(w)) do
+      zero(A)
+    end
+    part.terms[w] = c
+  end
+  G = grading_group(A)
+  return Dict{FinGenAbGroupElem,typeof(x)}(G([k]) => v for (k, v) in parts)
+end
+
 Base.getindex(x::SchubertChowRingElem, k::IntegerUnion) = homogeneous_component(x, k)
+Base.getindex(x::SchubertChowRingElem, g::FinGenAbGroupElem) = homogeneous_component(x, g)
 
 """Return the components `x[k]` for `k` in the range `r`, including zero components."""
 Base.getindex(x::SchubertChowRingElem, r::AbstractUnitRange) = [x[k] for k in r]
