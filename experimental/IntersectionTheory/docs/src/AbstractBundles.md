@@ -89,7 +89,7 @@ total_chern_class(F::AbstractBundle)
 ## Further data associated to an abstract bundle
 
 ```@docs
-chern_class(F::AbstractBundle, k::Int)
+chern_class(F::AbstractBundle, k::IntegerUnion)
 ```
 
 ```@docs

@@ -133,7 +133,9 @@ let pushforward = IntersectionTheory.pushforward
     @test hom(S, Q) == tangent_bundle(P2)
     @test euler_number(P2) == 3
     @test total_chern_class(P2) == 1 + 3h + 3h^2
-    @test chern_class(P2, 1) == 3h
+    @test chern_class(P2, 1) == chern_class(P2, ZZ(1)) == 3h
+    @test iszero(chern_class(P2, -1))
+    @test iszero(chern_class(P2, ZZ(2)^80))
     @test top_chern_class(tangent_bundle(P2)) == chern_class(P2, 2)
     @test total_segre_class(tangent_bundle(P2)) == 1 - 3h + 6h^2
     @test segre_class(tangent_bundle(P2), 2) == 6h^2

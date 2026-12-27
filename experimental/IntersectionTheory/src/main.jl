@@ -154,7 +154,7 @@ function total_chern_class(F::AbstractBundle)
 end
 
 @doc raw"""
-    chern_class(F::AbstractBundle, k::Int)
+    chern_class(F::AbstractBundle, k::IntegerUnion)
 
 Return the `k`-th Chern class of `F`.
 
@@ -190,7 +190,9 @@ julia> chern_class(F*OO(P4, -3), 2)
 
 ```
 """
-function chern_class(F::AbstractBundle, k::Int)
+function chern_class(F::AbstractBundle, k::IntegerUnion)
+  0 <= k <= dim(parent(F)) || return zero(chow_ring(parent(F)))
+  k = Int(k)
   if isdefined(F, :chern)
     return total_chern_class(F)[k]
   end
@@ -1435,12 +1437,12 @@ Return the total Chern class of the tangent bundle of `X`.
 total_chern_class(X::AbstractVariety) = total_chern_class(tangent_bundle(X))
 
 @doc raw"""
-    chern_class(X::AbstractVariety, k::Int)
+    chern_class(X::AbstractVariety, k::IntegerUnion)
     chern_class(X::TnVariety, k::Int)
 
 Return the `k`-th Chern class of the tangent bundle of `X`.
 """
-chern_class(X::AbstractVariety, k::Int) = chern_class(tangent_bundle(X), k)
+chern_class(X::AbstractVariety, k::IntegerUnion) = chern_class(tangent_bundle(X), k)
 
 @doc raw"""
     euler_number(X::AbstractVariety)
