@@ -1517,7 +1517,7 @@ julia> pontryagin_class(S, 1)
 pontryagin_class(X::AbstractVariety, k::Int) = pontryagin_class(tangent_bundle(X), k)
 
 @doc raw"""
-    chi(p::Int, X::AbstractVariety)
+    chi(p::IntegerUnion, X::AbstractVariety)
 
 Return the generalized Todd genus $\chi_p(X) = \chi(\Omega^p_X)$, the holomorphic
 Euler characteristic of the `p`-th exterior power of the cotangent bundle of `X`.
@@ -1537,9 +1537,10 @@ julia> chi(1, P3)
 
 ```
 """
-chi(p::Int, X::AbstractVariety) = euler_characteristic(
-  exterior_power(dual(tangent_bundle(X)), p)
-) # generalized Todd genus
+function chi(p::IntegerUnion, X::AbstractVariety)
+  0 <= p <= dim(X) || return zero(base(X))
+  return euler_characteristic(exterior_power(cotangent_bundle(X), Int(p)))
+end
 
 @doc raw"""
     todd_polynomial(n::Int)
@@ -1558,9 +1559,8 @@ function todd_polynomial(n::Int)
 end
 
 @doc raw"""
-    chern_number(X::AbstractVariety, lambda::Int...)
-    chern_number(X::AbstractVariety, lambda::Vector{Int})
-    chern_number(X::AbstractVariety, lambda::Partition)
+    chern_number(X::AbstractVariety, parts::IntegerUnion...)
+    chern_number(X::AbstractVariety, lambda::AbstractVector{<:IntegerUnion})
 
 Compute the Chern number $\operatorname{c}_\lambda (X):=\int_X \operatorname{c}_{\lambda_1}(X)\cdots
 \operatorname{c}_{\lambda_k}(X)$, where $\lambda:=(\lambda_1,\dots,\lambda_k)$ is a partition
@@ -1589,13 +1589,14 @@ julia> chern_number(Q, 2, 1)
 
 ```
 """
-chern_number(X::AbstractVariety, lambda::Int...) = chern_number(X, collect(Int, lambda))
-chern_number(X::AbstractVariety, lambda::Partition) = chern_number(X, Vector(lambda))
+chern_number(X::AbstractVariety, parts::IntegerUnion...) =
+  chern_number(X, IntegerUnion[parts...])
 
-function chern_number(X::AbstractVariety, lambda::Vector{Int})
-  @assert sum(lambda) == dim(X)
+function chern_number(X::AbstractVariety, lambda::AbstractVector{<:IntegerUnion})
+  valid = all(>(0), lambda) && sum(ZZ, lambda; init=ZZ(0)) == dim(X)
+  @req valid "Expected a partition of the dimension"
   c = total_chern_class(X)[1:dim(X)]
-  integral(prod(i -> c[i], lambda; init=one(chow_ring(X))))
+  return integral(prod(i -> c[Int(i)], lambda; init=one(chow_ring(X))))
 end
 
 @doc raw"""

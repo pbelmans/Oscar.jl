@@ -150,10 +150,16 @@ let pushforward = IntersectionTheory.pushforward
     @test pontryagin_class(P2, 1) == 3h^2
     @test a_hat_genus(P2) == -1//8
     @test signature(P2) == 1
-    @test chern_number(P2, 2) == 3
+    @test chern_number(P2, 2) == chern_number(P2, ZZ(2)) == 3
+    @test chern_number(P2, partition([1, 1])) == chern_number(P2, ZZ.([1, 1])) == 9
+    @test_throws ArgumentError chern_number(P2, 1)
+    @test_throws ArgumentError chern_number(P2, ZZ(2)^80)
     @test chern_numbers(P2) == [partition([2]) => 3, partition([1, 1]) => 9]
     @test euler_characteristic(trivial_line_bundle(P2)) == 1
     @test euler_characteristic(cotangent_bundle(P2)) == -1
+    @test chi(1, P2) == chi(ZZ(1), P2) == -1
+    @test iszero(chi(-1, P2))
+    @test iszero(chi(ZZ(2)^80, P2))
     hilb = hilbert_polynomial(P2)
     t = gens(parent(hilb))[1]
     @test hilb isa QQPolyRingElem
